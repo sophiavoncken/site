@@ -21,7 +21,7 @@ h1,h2,b,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif}h1{font-si
 .meter{background:#080b10;color:#eef2f7;border:2px solid var(--road);border-radius:22px 22px 8px 8px;padding:18px;text-align:center}
 .meter .big{display:block;font-size:3.4rem;font-weight:800;color:var(--road);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.stat{background:var(--card);border-bottom:3px solid var(--road);border-radius:8px;padding:10px}.stat span,label,small{color:var(--muted);font-size:.82rem}.stat b{display:block}
+.stat{background:var(--card);border-bottom:3px solid var(--road);border-radius:8px;padding:10px}.stat{min-width:0;overflow-wrap:anywhere}.stat span,label,small{color:var(--muted);font-size:.82rem}.stat b{display:block}
 .panel,.item{background:var(--card);border:1px solid var(--line);border-radius:12px}.panel{padding:14px}
 .menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 button{cursor:pointer;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:700;transition:transform .12s,border-color .2s}
@@ -35,6 +35,8 @@ input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
 .list{display:grid;gap:8px}.item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px;border-left:4px solid var(--road)}
 .row{display:flex;gap:6px;align-items:center}.bar{flex-basis:100%;height:6px;background:var(--card2);border-radius:9px;overflow:hidden}.bar u{display:block;height:100%;background:var(--green);animation:grow .7s}
 .green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
+@media(min-width:900px){body{font-size:1.15rem}main{max-width:1040px;padding:28px}h1{font-size:2.4rem}button{font-size:1.05rem;padding:12px 18px}.menu{gap:16px}.menu button{padding:30px 8px;font-size:1.25rem}.menu i{font-size:3rem}.banner{padding:22px;font-size:1.25rem}.stat{padding:18px}.stat span,label,small{font-size:1rem}.stat b{font-size:2rem}.meter{padding:28px}.meter .big{font-size:4.6rem}#s-home{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#s-home>*{grid-column:1/-1}#s-home>.banner{grid-column:auto}}
+@media(max-width:380px){h1{font-size:1.35rem}main{padding:10px}button{padding:8px}.menu{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:7px}.stat b{font-size:1rem}.meter .big{font-size:2.7rem}}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -71,7 +73,7 @@ input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
  </section>
 
 <section class="screen" id="s-gasolina">
- <div class="stats"><div class="stat"><span>Total abastecido</span><b id="fT" class="orange"></b></div><div class="stat"><span>Neste mês</span><b id="fM" class=""></b></div><div class="stat"><span>Abastecimentos</span><b id="fC" class=""></b></div></div>
+ <div class="stats"><div class="stat"><span>Total abastecido</span><b id="fT" class="orange"></b></div><div class="stat"><span>Neste mês</span><b id="fM" class=""></b></div><div class="stat"><span>Registros</span><b id="fC" class=""></b></div></div>
  <div class="panel"><h2>Novo abastecimento</h2>
   <form class="form" onsubmit="addFuel(event)">
    <label>Data<input type="date" name="date" required></label>
