@@ -1,1344 +1,186 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DriveControl — Controle de Ganhos</title>
-  <style>
-    :root {
-      --bg: #0b0d12;
-      --bg-accent: radial-gradient(circle at top right, rgba(59, 130, 246, 0.14), transparent 45%),
-                   radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 40%);
-      --surface: #141821;
-      --surface-2: #1d2330;
-      --surface-glass: rgba(20, 24, 33, 0.85);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text: #f3f4f6;
-      --text-muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --primary-soft: rgba(59, 130, 246, 0.14);
-      --success: #10b981;
-      --success-soft: rgba(16, 185, 129, 0.14);
-      --warning: #f59e0b;
-      --warning-soft: rgba(245, 158, 11, 0.14);
-      --danger: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.14);
-      --radius-lg: 20px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
-    }
-
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-accent: radial-gradient(circle at top right, rgba(59, 130, 246, 0.10), transparent 45%),
-                   radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.07), transparent 40%);
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
-      --surface-glass: rgba(255, 255, 255, 0.9);
-      --border: rgba(15, 23, 42, 0.08);
-      --border-strong: rgba(15, 23, 42, 0.14);
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      min-height: 100%;
-    }
-
-    body {
-      background-color: var(--bg);
-      background-image: var(--bg-accent);
-      background-attachment: fixed;
-      color: var(--text);
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    /* ===== SISTEMA DE TELAS ===== */
-    .screen {
-      display: none;
-      min-height: 100dvh;
-      width: 100%;
-      animation: fadeSlide 0.22s ease;
-    }
-
-    .screen.active {
-      display: flex;
-      flex-direction: column;
-    }
-
-    @keyframes fadeSlide {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* ===== TELA INICIAL (NO-SCROLL) ===== */
-    #screen-home {
-      justify-content: center;
-      align-items: center;
-      padding: 18px 16px;
-    }
-
-    .home-shell {
-      width: 100%;
-      max-width: 780px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .home-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 2px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #3b82f6, #10b981);
-      display: grid;
-      place-items: center;
-      font-size: 1.25rem;
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
-      flex-shrink: 0;
-    }
-
-    .brand-text h1 {
-      font-size: 1.2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-
-    .brand-text p {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .btn-icon {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      height: 40px;
-      padding: 0 14px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      box-shadow: var(--shadow);
-      transition: transform 0.12s, border-color 0.2s;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .btn-icon:hover {
-      border-color: var(--primary);
-      transform: translateY(-1px);
-    }
-
-    /* Resumo na inicial */
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
-
-    .summary-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 16px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .summary-card .label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .summary-card .value {
-      font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .summary-card .sub {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    .text-success { color: var(--success); }
-    .text-warning { color: var(--warning); }
-    .text-danger { color: var(--danger); }
-    .text-primary { color: var(--primary); }
-
-    /* 4 Botões principais sempre na mesma linha */
-    .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
-
-    .action-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px 10px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      color: var(--text);
-      box-shadow: var(--shadow);
-      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .action-btn:hover {
-      transform: translateY(-4px);
-      border-color: var(--primary);
-    }
-
-    .action-btn:active {
-      transform: scale(0.97);
-    }
-
-    .action-icon-wrap {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
-      display: grid;
-      place-items: center;
-      font-size: 1.7rem;
-    }
-
-    .action-btn.ganhos .action-icon-wrap { background: var(--success-soft); }
-    .action-btn.gasolina .action-icon-wrap { background: var(--warning-soft); }
-    .action-btn.adicionar .action-icon-wrap { background: var(--primary-soft); }
-    .action-btn.gastos .action-icon-wrap { background: var(--danger-soft); }
-
-    .action-btn .title {
-      font-size: 0.94rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    /* Botão do Simulador */
-    .sim-banner {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 15px 18px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      color: var(--text);
-      box-shadow: var(--shadow);
-      transition: transform 0.15s ease, border-color 0.2s ease;
-    }
-
-    .sim-banner:hover {
-      border-color: var(--primary);
-      transform: translateY(-2px);
-    }
-
-    .sim-banner-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .sim-banner-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: var(--primary-soft);
-      display: grid;
-      place-items: center;
-      font-size: 1.2rem;
-    }
-
-    .sim-banner-text strong {
-      display: block;
-      font-size: 0.92rem;
-    }
-
-    .sim-banner-text span {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .arrow {
-      font-size: 1.1rem;
-      color: var(--text-muted);
-    }
-
-    /* ===== TELAS INTERNAS (SEM CABEÇALHO INICIAL) ===== */
-    .subpage-bar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--surface-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .subpage-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .btn-back {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 11px;
-      padding: 8px 13px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .btn-back:hover {
-      border-color: var(--primary);
-    }
-
-    .subpage-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .subpage-content {
-      width: 100%;
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 18px 16px 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      box-shadow: var(--shadow);
-    }
-
-    .panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-    .panel-head h2 {
-      font-size: 1.02rem;
-      font-weight: 800;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    /* Estatísticas internas */
-    .mini-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .mini-stat {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px;
-    }
-
-    .mini-stat span {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-
-    .mini-stat strong {
-      font-size: 1.05rem;
-      font-weight: 800;
-    }
-
-    /* Formulários */
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field.full {
-      grid-column: 1 / -1;
-    }
-
-    label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    input, select {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      padding: 11px 12px;
-      font-size: 0.94rem;
-      outline: none;
-      width: 100%;
-    }
-
-    input:focus, select:focus {
-      border-color: var(--primary);
-    }
-
-    .btn-primary {
-      margin-top: 14px;
-      width: 100%;
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
-      color: #fff;
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 12px 16px;
-      font-size: 0.94rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
-      transition: transform 0.12s, opacity 0.2s;
-    }
-
-    .btn-primary:hover {
-      opacity: 0.94;
-      transform: translateY(-1px);
-    }
-
-    /* Listas modernas em cards */
-    .list-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .item-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 13px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .item-info {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-
-    .item-title {
-      font-size: 0.93rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .item-meta {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .item-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .item-amount {
-      text-align: right;
-    }
-
-    .item-amount strong {
-      display: block;
-      font-size: 0.98rem;
-      font-weight: 800;
-    }
-
-    .item-amount span {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      background: var(--primary-soft);
-      color: var(--primary);
-    }
-
-    .btn-status {
-      border: none;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-status.paid {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-
-    .btn-status.pending {
-      background: var(--warning-soft);
-      color: var(--warning);
-    }
-
-    .btn-del {
-      background: transparent;
-      color: var(--danger);
-      border: 1px solid var(--danger-soft);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-del:hover {
-      background: var(--danger-soft);
-    }
-
-    .empty {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.88rem;
-      padding: 22px 10px;
-    }
-
-    /* Simulador */
-    .slider-block {
-      margin-bottom: 16px;
-    }
-
-    .slider-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.88rem;
-      margin-bottom: 8px;
-    }
-
-    .slider-top strong {
-      color: var(--primary);
-    }
-
-    input[type="range"] {
-      padding: 0;
-      height: 6px;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-
-    /* ===== RESPONSIVIDADE MOBILE ===== */
-    @media (max-width: 640px) {
-      #screen-home {
-        justify-content: center;
-        padding: 14px 12px;
-      }
-
-      .home-shell {
-        gap: 14px;
-      }
-
-      .summary-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-      }
-
-      .summary-card {
-        padding: 11px 9px;
-        border-radius: 14px;
-      }
-
-      .summary-card .label {
-        font-size: 0.62rem;
-      }
-
-      .summary-card .value {
-        font-size: 0.96rem;
-      }
-
-      .summary-card .sub {
-        display: none;
-      }
-
-      .actions-grid {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-      }
-
-      .action-btn {
-        padding: 16px 4px;
-        border-radius: 16px;
-        gap: 8px;
-      }
-
-      .action-icon-wrap {
-        width: 44px;
-        height: 44px;
-        border-radius: 13px;
-        font-size: 1.4rem;
-      }
-
-      .action-btn .title {
-        font-size: 0.74rem;
-      }
-
-      .form-grid,
-      .mini-stats {
-        grid-template-columns: 1fr;
-      }
-
-      .item-card {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .item-right {
-        width: 100%;
-        justify-content: space-between;
-        padding-top: 8px;
-        border-top: 1px solid var(--border);
-      }
-
-      .item-amount {
-        text-align: left;
-      }
-
-      .btn-icon {
-        padding: 0 10px;
-        height: 36px;
-        font-size: 0.8rem;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DriveControl — Controle de ganhos</title>
+<meta name="claude:search" content="Controle de ganhos e gastos para motorista de aplicativo. Permite lançar ganhos, abastecimentos e contas, ver o resumo de cada mês e simular horas de trabalho.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10151d;--card:#1a222e;--card2:#232e3d;--line:#334155;--text:#eef2f7;--muted:#9fb0c6;--road:#ffc933;--green:#3ddc97;--orange:#ffa94d;--red:#ff6b6b;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+:root[data-theme="light"]{color-scheme:light;--bg:#eef1f5;--card:#fff;--card2:#f1f4f8;--line:#d5dde8;--text:#131a24;--muted:#56657a;--green:#04784f;--orange:#a85400;--red:#c22a2a}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Barlow,system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);overflow-x:hidden}main{max-width:780px;margin:0 auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1,h2,b,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif}h1{font-size:1.8rem}h2{font-size:1.3rem;margin-bottom:12px}b{font-size:1.2rem}
+.road{position:relative;height:46px;margin:10px 0 14px;border-radius:8px;background:#2a313c;overflow:hidden}
+.road:before{content:"";position:absolute;left:0;right:-60px;top:22px;height:3px;background:repeating-linear-gradient(90deg,var(--road) 0 30px,transparent 30px 60px);animation:lane .9s linear infinite}
+.road span{position:absolute;top:8px;left:18%;font-size:1.6rem;transform:scaleX(-1);animation:bump .5s ease-in-out infinite alternate}
+@keyframes lane{to{transform:translateX(-60px)}}@keyframes bump{to{margin-top:2px}}@keyframes in{from{opacity:0;transform:translateX(24px)}}@keyframes grow{from{width:0}}
+.screen{display:none}.screen.active{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);animation:in .25s ease-out}
+.meter{background:#080b10;color:#eef2f7;border:2px solid var(--road);border-radius:22px 22px 8px 8px;padding:18px;text-align:center}
+.meter .big{display:block;font-size:3.4rem;font-weight:800;color:var(--road);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border-bottom:3px solid var(--road);border-radius:8px;padding:10px}.stat span,label,small{color:var(--muted);font-size:.82rem}.stat b{display:block}
+.panel,.item{background:var(--card);border:1px solid var(--line);border-radius:12px}.panel{padding:14px}
+.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+button{cursor:pointer;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:700;transition:transform .12s,border-color .2s}
+button:hover{border-color:var(--road)}button:active{transform:scale(.95)}:focus-visible{outline:2px solid var(--road);outline-offset:2px}
+.menu button{padding:14px 2px;font-size:.85rem}.menu i{display:block;font-style:normal;font-size:1.8rem;margin-bottom:4px;transition:transform .2s}.menu button:hover i{transform:translateY(-4px) rotate(-8deg)}
+.banner{display:block;width:100%;text-align:left;padding:14px;border-left:5px solid var(--road)}.banner small{display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label{display:grid;gap:4px}
+input,select{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:1rem}
+input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
+.primary{background:var(--road);color:#151515;border:0;padding:12px;grid-column:1/-1}
+.list{display:grid;gap:8px}.item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px;border-left:4px solid var(--road)}
+.row{display:flex;gap:6px;align-items:center}.bar{flex-basis:100%;height:6px;background:var(--card2);border-radius:9px;overflow:hidden}.bar u{display:block;height:100%;background:var(--green);animation:grow .7s}
+.green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
+<main>
+<header><h1>DriveControl</h1><div class="row"><button id="back" onclick="go('home')" hidden>← Voltar</button><button id="tb" onclick="theme()"></button></div></header>
+<div class="road" aria-hidden="true"><span>🚗</span></div>
+<p id="warn" class="red" hidden>Este navegador não está salvando os dados. Eles serão perdidos ao fechar a página.</p>
 
-  <!-- ================= TELA INICIAL ================= -->
-  <section id="screen-home" class="screen active">
-    <div class="home-shell">
-      <header class="home-header">
-        <div class="brand">
-          <div class="brand-icon">🚗</div>
-          <div class="brand-text">
-            <h1>DriveControl</h1>
-            <p>Uber, 99 &amp; controle do carro</p>
-          </div>
-        </div>
-        <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-      </header>
+<section class="screen active" id="s-home">
+ <div class="meter">Total bruto<span class="big" id="hGross"></span><small id="hCount" style="color:#9fb0c6"></small></div>
+ <div class="stats"><div class="stat"><span>Gastos restantes</span><b id="hLeft" class="orange"></b></div><div class="stat"><span>Gasolina no mês</span><b id="hFuel" class=""></b></div><div class="stat"><span>Resultado do mês</span><b id="hRes" class="green"></b></div></div>
+ <nav class="menu"><button onclick="go('ganhos')"><i>💰</i>Ganhos</button><button onclick="go('gasolina')"><i>⛽</i>Gasolina</button><button onclick="go('adicionar')"><i>➕</i>Adicionar</button><button onclick="go('gastos')"><i>🧾</i>Gastos</button></nav>
+ <button class="banner" onclick="go('resumo')">📅 Resumo mensal<small>Ganhos, gasolina e manutenção mês a mês</small></button>
+ <button class="banner" onclick="go('sim')">🧮 Simulador de horas<small>Projete ganhos por semana, mês e ano</small></button>
+</section>
 
-      <div class="summary-grid">
-        <div class="summary-card">
-          <span class="label">Total Bruto</span>
-          <span class="value text-success" id="homeGross">R$ 0,00</span>
-          <span class="sub" id="homeDaysCount">0 dias lançados</span>
-        </div>
-        <div class="summary-card">
-          <span class="label">Gastos Restantes</span>
-          <span class="value text-warning" id="homePending">R$ 0,00</span>
-          <span class="sub">IPVA, seguro e outros</span>
-        </div>
-        <div class="summary-card">
-          <span class="label">Vale-Combustível</span>
-          <span class="value text-primary" id="homeFuelLeft">R$ 484,00</span>
-          <span class="sub">Saldo mensal (324 + 160)</span>
-        </div>
-      </div>
+<section class="screen" id="s-ganhos">
+ <div class="stats"><div class="stat"><span>Total acumulado</span><b id="gT" class="green"></b></div><div class="stat"><span>Média por hora</span><b id="gH" class=""></b></div><div class="stat"><span>Líquido (-10% manut.)</span><b id="gN" class=""></b></div></div>
+ <h2>Últimos registros <small id="gC"></small></h2>
+ <div class="list" id="earnList"></div>
+</section>
 
-      <nav class="actions-grid" aria-label="Menu principal">
-        <button class="action-btn ganhos" onclick="openScreen('ganhos')">
-          <span class="action-icon-wrap">💰</span>
-          <span class="title">Ganhos</span>
-        </button>
-        <button class="action-btn gasolina" onclick="openScreen('gasolina')">
-          <span class="action-icon-wrap">⛽</span>
-          <span class="title">Gasolina</span>
-        </button>
-        <button class="action-btn adicionar" onclick="openScreen('adicionar')">
-          <span class="action-icon-wrap">➕</span>
-          <span class="title">Adicionar</span>
-        </button>
-        <button class="action-btn gastos" onclick="openScreen('gastos')">
-          <span class="action-icon-wrap">🧾</span>
-          <span class="title">Gastos</span>
-        </button>
-      </nav>
+<section class="screen" id="s-adicionar">
+ <div class="panel"><h2>Novo ganho</h2>
+  <form class="form" onsubmit="addEarn(event)">
+   <label>Data<input type="date" name="date" required></label>
+   <label>Origem<select name="source"><option>Uber + 99</option><option>Uber</option><option>99</option><option>Por fora</option></select></label>
+   <label>Valor (R$)<input type="number" name="amount" step="0.01" min="0.01" required></label>
+   <label>Horas (opcional)<input type="number" name="hours" step="0.01" min="0"></label>
+   <label>Observação<input name="note"></label>
+   <button class="primary">Salvar ganho</button>
+  </form></div>
+ </section>
 
-      <button class="sim-banner" onclick="openScreen('simulador')">
-        <div class="sim-banner-left">
-          <div class="sim-banner-icon">🧮</div>
-          <div class="sim-banner-text">
-            <strong>Simulador de Horas</strong>
-            <span>Projete ganhos por semana, mês e ano</span>
-          </div>
-        </div>
-        <span class="arrow">→</span>
-      </button>
-    </div>
-  </section>
+<section class="screen" id="s-gasolina">
+ <div class="stats"><div class="stat"><span>Total abastecido</span><b id="fT" class="orange"></b></div><div class="stat"><span>Neste mês</span><b id="fM" class=""></b></div><div class="stat"><span>Abastecimentos</span><b id="fC" class=""></b></div></div>
+ <div class="panel"><h2>Novo abastecimento</h2>
+  <form class="form" onsubmit="addFuel(event)">
+   <label>Data<input type="date" name="date" required></label>
+   <label>Combustível<select name="type"><option>Gasolina</option><option>Etanol</option></select></label>
+   <label>Valor (R$)<input type="number" name="amount" step="0.01" min="0.01" required></label>
+   <button class="primary">Salvar abastecimento</button>
+  </form></div>
+ <div class="list" id="fuelList"></div>
+</section>
 
-  <!-- ================= TELA: GANHOS ================= -->
-  <section id="screen-ganhos" class="screen">
-    <div class="subpage-bar">
-      <div class="subpage-left">
-        <button class="btn-back" onclick="openScreen('home')">← Voltar</button>
-        <span class="subpage-title">💰 Ganhos</span>
-      </div>
-      <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-    </div>
+<section class="screen" id="s-gastos">
+ <div class="stats"><div class="stat"><span>Total previsto</span><b id="xT" class=""></b></div><div class="stat"><span>Já pago</span><b id="xP" class="green"></b></div><div class="stat"><span>Valor restante</span><b id="xL" class="orange"></b></div></div>
+ <div class="panel"><h2>Nova conta</h2>
+  <form class="form" onsubmit="addExp(event)">
+   <label>Descrição<input name="title" required></label>
+   <label>Valor total (R$)<input type="number" name="amount" step="0.01" min="0.01" required></label>
+   <label>Número de parcelas<input type="number" name="n" min="1" value="1" required></label>
+   <label>Valor já pago (R$)<input type="number" name="paid" step="0.01" min="0"></label>
+   <label>Vencimento (opcional)<input type="date" name="due" data-empty></label>
+   <button class="primary">Salvar conta</button>
+  </form></div>
+ <div class="list" id="expList"></div>
+</section>
 
-    <div class="subpage-content">
-      <div class="mini-stats">
-        <div class="mini-stat">
-          <span>Total acumulado</span>
-          <strong class="text-success" id="earnStatTotal">R$ 0,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Média por hora</span>
-          <strong class="text-primary" id="earnStatHourly">R$ 0,00/h</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Líquido (-10% manut.)</span>
-          <strong id="earnStatNet">R$ 0,00</strong>
-        </div>
-      </div>
+<section class="screen" id="s-resumo">
+ <div class="panel"><h2>Lançar mês</h2>
+  <form class="form" id="mForm" onsubmit="saveMonth(event)">
+   <label>Mês<input type="month" name="month" required onchange="loadMonth()"></label>
+   <label>Ganhos nos apps (R$)<input type="number" name="gain" step="0.01" min="0"></label>
+   <label>Gasolina (R$)<input type="number" name="fuel" step="0.01" min="0"></label>
+   <label>Manutenção (R$)<input type="number" name="maint" step="0.01" min="0"></label>
+   <button class="primary">Salvar mês</button>
+  </form>
+  <small>Campo em branco em ganhos ou gasolina usa a soma dos lançamentos diários. Um valor preenchido substitui essa soma. IPVA e seguro ficam em Contas e não entram neste resultado.</small></div>
+ <div class="list" id="monthList"></div>
+</section>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Últimos Registros</h2>
-          <span class="pill" id="earnCountPill">0 registros</span>
-        </div>
-        <div class="list-stack" id="earningsList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= TELA: GASOLINA ================= -->
-  <section id="screen-gasolina" class="screen">
-    <div class="subpage-bar">
-      <div class="subpage-left">
-        <button class="btn-back" onclick="openScreen('home')">← Voltar</button>
-        <span class="subpage-title">⛽ Gasolina</span>
-      </div>
-      <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-    </div>
-
-    <div class="subpage-content">
-      <div class="mini-stats">
-        <div class="mini-stat">
-          <span>Benefício mensal</span>
-          <strong>R$ 484,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Saldo do vale</span>
-          <strong class="text-success" id="fuelStatLeft">R$ 484,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Total abastecido</span>
-          <strong class="text-warning" id="fuelStatTotal">R$ 0,00</strong>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Registrar Abastecimento</h2>
-        </div>
-        <form onsubmit="addFuel(event)">
-          <div class="form-grid">
-            <div class="field">
-              <label>Data</label>
-              <input type="date" id="fuelDate" required />
-            </div>
-            <div class="field">
-              <label>Combustível</label>
-              <select id="fuelType">
-                <option value="Gasolina">Gasolina</option>
-                <option value="Etanol">Etanol</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Valor abastecido (R$)</label>
-              <input type="number" id="fuelAmount" step="0.01" min="0.01" placeholder="Ex: 150.00" required />
-            </div>
-            <div class="field">
-              <label>Forma de pagamento</label>
-              <select id="fuelSource">
-                <option value="Vale-Combustível">Vale-Combustível</option>
-                <option value="Bolso Próprio">Bolso Próprio</option>
-              </select>
-            </div>
-          </div>
-          <button type="submit" class="btn-primary">Salvar abastecimento</button>
-        </form>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Histórico de Abastecimentos</h2>
-        </div>
-        <div class="list-stack" id="fuelList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= TELA: ADICIONAR GANHO ================= -->
-  <section id="screen-adicionar" class="screen">
-    <div class="subpage-bar">
-      <div class="subpage-left">
-        <button class="btn-back" onclick="openScreen('home')">← Voltar</button>
-        <span class="subpage-title">➕ Adicionar Ganho</span>
-      </div>
-      <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-    </div>
-
-    <div class="subpage-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Novo Lançamento</h2>
-          <span class="pill">Salvo automaticamente</span>
-        </div>
-        <form onsubmit="addEarning(event)">
-          <div class="form-grid">
-            <div class="field">
-              <label>Data</label>
-              <input type="date" id="earnDate" required />
-            </div>
-            <div class="field">
-              <label>Origem / App</label>
-              <select id="earnSource">
-                <option value="Uber + 99">Uber + 99</option>
-                <option value="Uber">Uber</option>
-                <option value="99">99</option>
-                <option value="Por fora">Por fora</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Valor ganho (R$)</label>
-              <input type="number" id="earnAmount" step="0.01" min="0.01" placeholder="Ex: 150.00" required />
-            </div>
-            <div class="field">
-              <label>Horas trabalhadas (opcional)</label>
-              <input type="number" id="earnHours" step="0.05" min="0" placeholder="Ex: 3.5" />
-            </div>
-            <div class="field full">
-              <label>Observação (opcional)</label>
-              <input type="text" id="earnNote" placeholder="Ex: 10 corridas, bônus Uber, corrida particular..." />
-            </div>
-          </div>
-          <button type="submit" class="btn-primary">Salvar ganho</button>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= TELA: GASTOS ================= -->
-  <section id="screen-gastos" class="screen">
-    <div class="subpage-bar">
-      <div class="subpage-left">
-        <button class="btn-back" onclick="openScreen('home')">← Voltar</button>
-        <span class="subpage-title">🧾 Gastos e Metas</span>
-      </div>
-      <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-    </div>
-
-    <div class="subpage-content">
-      <div class="mini-stats">
-        <div class="mini-stat">
-          <span>Total previsto</span>
-          <strong id="expStatTotal">R$ 0,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Já pago</span>
-          <strong class="text-success" id="expStatPaid">R$ 0,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Valor restante</span>
-          <strong class="text-warning" id="expStatLeft">R$ 0,00</strong>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Adicionar Gasto / Manutenção</h2>
-        </div>
-        <form onsubmit="addExpense(event)">
-          <div class="form-grid">
-            <div class="field">
-              <label>Descrição</label>
-              <input type="text" id="expTitle" placeholder="Ex: IPVA, Seguro, Troca de óleo" required />
-            </div>
-            <div class="field">
-              <label>Valor total (R$)</label>
-              <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="Ex: 1200.00" required />
-            </div>
-            <div class="field">
-              <label>Valor já pago (R$)</label>
-              <input type="number" id="expPaid" step="0.01" min="0" value="0" />
-            </div>
-            <div class="field">
-              <label>Vencimento (opcional)</label>
-              <input type="date" id="expDue" />
-            </div>
-          </div>
-          <button type="submit" class="btn-primary">Salvar gasto</button>
-        </form>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Lista de Gastos</h2>
-        </div>
-        <div class="list-stack" id="expensesList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= TELA: SIMULADOR ================= -->
-  <section id="screen-simulador" class="screen">
-    <div class="subpage-bar">
-      <div class="subpage-left">
-        <button class="btn-back" onclick="openScreen('home')">← Voltar</button>
-        <span class="subpage-title">🧮 Simulador de Horas</span>
-      </div>
-      <button class="btn-icon theme-toggle" onclick="toggleTheme()">🌙 Escuro</button>
-    </div>
-
-    <div class="subpage-content">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Ajuste sua rotina</h2>
-        </div>
-
-        <div class="slider-block">
-          <div class="slider-top">
-            <span>Horas por dia</span>
-            <strong id="lblHours">3,0 h</strong>
-          </div>
-          <input type="range" id="simHours" min="1" max="8" step="0.5" value="3" oninput="updateSim()" />
-        </div>
-
-        <div class="slider-block">
-          <div class="slider-top">
-            <span>Dias por semana</span>
-            <strong id="lblDays">7 dias</strong>
-          </div>
-          <input type="range" id="simDays" min="1" max="7" step="1" value="7" oninput="updateSim()" />
-        </div>
-
-        <div class="slider-block">
-          <div class="slider-top">
-            <span>Média bruta por hora</span>
-            <strong id="lblRate">R$ 46,00/h</strong>
-          </div>
-          <input type="range" id="simRate" min="25" max="75" step="1" value="46" oninput="updateSim()" />
-        </div>
-
-        <div class="slider-block">
-          <div class="slider-top">
-            <span>Reserva de custos/manutenção (%)</span>
-            <strong id="lblCost">10%</strong>
-          </div>
-          <input type="range" id="simCost" min="0" max="35" step="1" value="10" oninput="updateSim()" />
-        </div>
-      </div>
-
-      <div class="mini-stats">
-        <div class="mini-stat">
-          <span>Por semana (Bruto)</span>
-          <strong id="simWeek">R$ 0,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Por mês (Bruto)</span>
-          <strong class="text-primary" id="simMonthGross">R$ 0,00</strong>
-        </div>
-        <div class="mini-stat">
-          <span>Por mês (Líquido)</span>
-          <strong class="text-success" id="simMonthNet">R$ 0,00</strong>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Projeção anual (12 meses)</h2>
-          <span class="pill" id="simYearPill">Líquido: R$ 0,00</span>
-        </div>
-        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-          Mantendo essa rotina, você acumula aproximadamente <strong id="simYearGross" style="color:var(--text);">R$ 0,00</strong> brutos em 12 meses.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <script>
-    const STORAGE_KEY = "drivecontrol_v3";
-    const MONTHLY_FUEL_BENEFIT = 484.0; // R$ 324 + R$ 160
-
-    const defaultState = {
-      theme: "dark",
-      earnings: [
-        { id: 1, date: "2026-12-09", source: "Uber", amount: 100.00, hours: 2.17, note: "Dia 1 (9 corridas)" },
-        { id: 2, date: "2026-12-11", source: "Uber + 99", amount: 208.00, hours: 4.50, note: "Dia 2 (R$ 83 Uber + R$ 125 99)" },
-        { id: 3, date: "2026-12-13", source: "Uber + 99", amount: 50.00, hours: 1.13, note: "Dia 3 (turno curto)" },
-        { id: 4, date: "2026-12-21", source: "Uber + 99", amount: 177.84, hours: 0, note: "Dia 4 (R$ 95,70 Uber + R$ 82,14 99)" },
-        { id: 5, date: "2026-12-23", source: "Uber + 99 + Por fora", amount: 151.41, hours: 0, note: "Dia 5 (+ R$ 50 por fora)" },
-        { id: 6, date: "2026-12-25", source: "99", amount: 42.97, hours: 0, note: "Em dinheiro" },
-        { id: 7, date: "2026-12-26", source: "99", amount: 149.79, hours: 0, note: "R$ 82,06 dinheiro + R$ 67,73 app" },
-        { id: 8, date: "2026-12-28", source: "99", amount: 49.12, hours: 0, note: "R$ 8,97 dinheiro + R$ 40,15 app" }
-      ],
-      fuels: [],
-      expenses: [
-        { id: 101, title: "IPVA", amount: 1500.00, paid: 0.00, due: "" },
-        { id: 102, title: "Seguro / Proteção", amount: 1800.00, paid: 0.00, due: "" },
-        { id: 103, title: "Reserva Manutenção", amount: 500.00, paid: 0.00, due: "" }
-      ]
-    };
-
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
-
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderAll();
-    }
-
-    function fmt(v) {
-      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    }
-
-    function fmtDate(d) {
-      if (!d) return "-";
-      const [y, m, day] = d.split("-");
-      return `${day}/${m}/${y}`;
-    }
-
-    function openScreen(name) {
-      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-      const target = document.getElementById("screen-" + name);
-      if (target) {
-        target.classList.add("active");
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-    }
-
-    function applyTheme() {
-      document.documentElement.setAttribute("data-theme", state.theme);
-      const label = state.theme === "dark" ? "🌙 Escuro" : "☀️ Claro";
-      document.querySelectorAll(".theme-toggle").forEach(btn => {
-        btn.textContent = label;
-      });
-    }
-
-    function toggleTheme() {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      save();
-    }
-
-    function addEarning(e) {
-      e.preventDefault();
-      state.earnings.push({
-        id: Date.now(),
-        date: document.getElementById("earnDate").value,
-        source: document.getElementById("earnSource").value,
-        amount: parseFloat(document.getElementById("earnAmount").value) || 0,
-        hours: parseFloat(document.getElementById("earnHours").value) || 0,
-        note: document.getElementById("earnNote").value.trim()
-      });
-      e.target.reset();
-      document.getElementById("earnDate").value = new Date().toISOString().split("T")[0];
-      save();
-      openScreen("ganhos");
-    }
-
-    function deleteEarning(id) {
-      state.earnings = state.earnings.filter(i => i.id !== id);
-      save();
-    }
-
-    function addFuel(e) {
-      e.preventDefault();
-      state.fuels.push({
-        id: Date.now(),
-        date: document.getElementById("fuelDate").value,
-        type: document.getElementById("fuelType").value,
-        amount: parseFloat(document.getElementById("fuelAmount").value) || 0,
-        source: document.getElementById("fuelSource").value
-      });
-      e.target.reset();
-      document.getElementById("fuelDate").value = new Date().toISOString().split("T")[0];
-      save();
-    }
-
-    function deleteFuel(id) {
-      state.fuels = state.fuels.filter(i => i.id !== id);
-      save();
-    }
-
-    function addExpense(e) {
-      e.preventDefault();
-      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
-      const paid = Math.min(amount, parseFloat(document.getElementById("expPaid").value) || 0);
-      state.expenses.push({
-        id: Date.now(),
-        title: document.getElementById("expTitle").value.trim(),
-        amount,
-        paid,
-        due: document.getElementById("expDue").value
-      });
-      e.target.reset();
-      save();
-    }
-
-    function toggleExpensePaid(id) {
-      const item = state.expenses.find(i => i.id === id);
-      if (!item) return;
-      item.paid = item.paid >= item.amount ? 0 : item.amount;
-      save();
-    }
-
-    function deleteExpense(id) {
-      state.expenses = state.expenses.filter(i => i.id !== id);
-      save();
-    }
-
-    function updateSim() {
-      const hours = parseFloat(document.getElementById("simHours").value);
-      const days = parseInt(document.getElementById("simDays").value, 10);
-      const rate = parseFloat(document.getElementById("simRate").value);
-      const cost = parseFloat(document.getElementById("simCost").value);
-
-      const weekGross = hours * days * rate;
-      const monthGross = weekGross * 4.2857;
-      const monthNet = monthGross * (1 - cost / 100);
-      const yearGross = monthGross * 12;
-      const yearNet = monthNet * 12;
-
-      document.getElementById("lblHours").textContent = `${hours.toFixed(1).replace(".", ",")} h`;
-      document.getElementById("lblDays").textContent = `${days} ${days === 1 ? "dia" : "dias"}`;
-      document.getElementById("lblRate").textContent = `${fmt(rate)}/h`;
-      document.getElementById("lblCost").textContent = `${cost}%`;
-
-      document.getElementById("simWeek").textContent = fmt(weekGross);
-      document.getElementById("simMonthGross").textContent = fmt(monthGross);
-      document.getElementById("simMonthNet").textContent = fmt(monthNet);
-      document.getElementById("simYearGross").textContent = fmt(yearGross);
-      document.getElementById("simYearPill").textContent = `Líquido: ${fmt(yearNet)}`;
-    }
-
-    function renderAll() {
-      applyTheme();
-
-      const sortedEarnings = [...state.earnings].sort((a, b) => b.date.localeCompare(a.date));
-      const totalGross = state.earnings.reduce((acc, i) => acc + i.amount, 0);
-      const withHours = state.earnings.filter(i => i.hours > 0);
-      const sumHours = withHours.reduce((acc, i) => acc + i.hours, 0);
-      const sumAmtHours = withHours.reduce((acc, i) => acc + i.amount, 0);
-      const avgHourly = sumHours > 0 ? sumAmtHours / sumHours : 0;
-
-      const fuelSpentBenefit = state.fuels
-        .filter(f => f.source === "Vale-Combustível")
-        .reduce((acc, f) => acc + f.amount, 0);
-      const fuelTotal = state.fuels.reduce((acc, f) => acc + f.amount, 0);
-      const fuelLeft = Math.max(0, MONTHLY_FUEL_BENEFIT - fuelSpentBenefit);
-
-      const expTotal = state.expenses.reduce((acc, e) => acc + e.amount, 0);
-      const expPaid = state.expenses.reduce((acc, e) => acc + e.paid, 0);
-      const expLeft = Math.max(0, expTotal - expPaid);
-
-      // Home
-      document.getElementById("homeGross").textContent = fmt(totalGross);
-      document.getElementById("homeDaysCount").textContent = `${state.earnings.length} registros`;
-      document.getElementById("homePending").textContent = fmt(expLeft);
-      document.getElementById("homeFuelLeft").textContent = fmt(fuelLeft);
-
-      // Tela Ganhos
-      document.getElementById("earnStatTotal").textContent = fmt(totalGross);
-      document.getElementById("earnStatHourly").textContent = `${fmt(avgHourly)}/h`;
-      document.getElementById("earnStatNet").textContent = fmt(totalGross * 0.90);
-      document.getElementById("earnCountPill").textContent = `${state.earnings.length} registros`;
-
-      document.getElementById("earningsList").innerHTML = sortedEarnings.length
-        ? sortedEarnings.map(i => `
-          <div class="item-card">
-            <div class="item-info">
-              <div class="item-title">
-                <span>${fmtDate(i.date)}</span>
-                <span class="tag">${i.source}</span>
-              </div>
-              <div class="item-meta">
-                ${i.hours > 0 ? `${i.hours.toFixed(1).replace(".", ",")}h trabalhadas` : "Horas não informadas"}${i.note ? ` · ${i.note}` : ""}
-              </div>
-            </div>
-            <div class="item-right">
-              <div class="item-amount">
-                <strong class="text-success">${fmt(i.amount)}</strong>
-                ${i.hours > 0 ? `<span>${fmt(i.amount / i.hours)}/h</span>` : ""}
-              </div>
-              <button class="btn-del" onclick="deleteEarning(${i.id})">Excluir</button>
-            </div>
-          </div>
-        `).join("")
-        : `<div class="empty">Nenhum ganho registrado ainda.</div>`;
-
-      // Tela Gasolina
-      document.getElementById("fuelStatLeft").textContent = fmt(fuelLeft);
-      document.getElementById("fuelStatTotal").textContent = fmt(fuelTotal);
-      document.getElementById("fuelList").innerHTML = state.fuels.length
-        ? [...state.fuels].sort((a, b) => b.date.localeCompare(a.date)).map(f => `
-          <div class="item-card">
-            <div class="item-info">
-              <div class="item-title">
-                <span>${f.type}</span>
-                <span class="tag">${f.source}</span>
-              </div>
-              <div class="item-meta">${fmtDate(f.date)}</div>
-            </div>
-            <div class="item-right">
-              <div class="item-amount">
-                <strong class="text-warning">${fmt(f.amount)}</strong>
-              </div>
-              <button class="btn-del" onclick="deleteFuel(${f.id})">Excluir</button>
-            </div>
-          </div>
-        `).join("")
-        : `<div class="empty">Nenhum abastecimento registrado ainda.</div>`;
-
-      // Tela Gastos
-      document.getElementById("expStatTotal").textContent = fmt(expTotal);
-      document.getElementById("expStatPaid").textContent = fmt(expPaid);
-      document.getElementById("expStatLeft").textContent = fmt(expLeft);
-      document.getElementById("expensesList").innerHTML = state.expenses.length
-        ? state.expenses.map(e => {
-          const rest = Math.max(0, e.amount - e.paid);
-          const isPaid = rest === 0;
-          return `
-            <div class="item-card">
-              <div class="item-info">
-                <div class="item-title">${e.title}</div>
-                <div class="item-meta">
-                  Total: ${fmt(e.amount)} · Restante: ${fmt(rest)}${e.due ? ` · Venc: ${fmtDate(e.due)}` : ""}
-                </div>
-              </div>
-              <div class="item-right">
-                <button class="btn-status ${isPaid ? "paid" : "pending"}" onclick="toggleExpensePaid(${e.id})">
-                  ${isPaid ? "✓ Pago" : "Pendente"}
-                </button>
-                <button class="btn-del" onclick="deleteExpense(${e.id})">Excluir</button>
-              </div>
-            </div>
-          `;
-        }).join("")
-        : `<div class="empty">Nenhum gasto cadastrado ainda.</div>`;
-
-      updateSim();
-    }
-
-    const today = new Date().toISOString().split("T")[0];
-    document.getElementById("earnDate").value = today;
-    document.getElementById("fuelDate").value = today;
-
-    renderAll();
-  </script>
+<section class="screen" id="s-sim">
+ <div class="panel"><h2>Ajuste sua rotina</h2><div class="form" oninput="sim()"><label class="wide"><span>Horas por dia: <b id="shl"></b></span><input type="range" id="sh" min="1" max="8" step="0.5" value="3"></label><label class="wide"><span>Dias por semana: <b id="sdl"></b></span><input type="range" id="sd" min="1" max="7" step="1" value="7"></label><label class="wide"><span>Média bruta por hora: <b id="srl"></b></span><input type="range" id="sr" min="25" max="75" step="1" value="46"></label><label class="wide"><span>Reserva de custos: <b id="scl"></b></span><input type="range" id="sc" min="0" max="35" step="1" value="10"></label></div></div>
+ <div class="stats"><div class="stat"><span>Semana (bruto)</span><b id="sW" class=""></b></div><div class="stat"><span>Mês (bruto)</span><b id="sM" class=""></b></div><div class="stat"><span>Mês (líquido)</span><b id="sN" class="green"></b></div></div>
+ <div class="panel" id="simOut"></div>
+</section>
+</main>
+<script>
+const KEY='drivecontrol_v3';
+const $=id=>document.getElementById(id);
+const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const br=d=>d.split('-').reverse().join('/');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const sum=(a,f='amount')=>a.reduce((t,i)=>t+(+i[f]||0),0);
+const E=(date,source,amount,hours,note)=>({id:date,date,source,amount,hours,note});
+const base={theme:'dark',fuels:[],months:{},expenses:[],earnings:[
+ E('2026-12-09','Uber',100,2.17,'9 corridas'),E('2026-12-11','Uber + 99',208,4.5,''),E('2026-12-13','Uber + 99',50,1.13,'Turno curto'),
+ E('2026-12-21','Uber + 99',177.84,0,''),E('2026-12-23','Uber + 99 + Por fora',151.41,0,''),E('2026-12-25','99',42.97,0,'Dinheiro'),
+ E('2026-12-26','99',149.79,0,''),E('2026-12-28','99',49.12,0,'')]};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||base;
+if(S.v!==4){
+ const keep=(S.expenses||[]).filter(e=>!/ipva|seguro/i.test(e.title));
+ S.expenses=[{id:101,title:'IPVA',amount:2167.2,paid:0,n:1},{id:102,title:'Seguro',amount:2400,paid:200,n:12},
+  ...(keep.length||S.expenses.length?keep:[{id:103,title:'Reserva manutenção',amount:500,paid:0,n:1}])];
+ S.months=S.months||{};S.fuels=S.fuels||[];S.v=4;
+}
+const NOTES=['Dia 1 (9 corridas)','Dia 2 (R$ 83 Uber + R$ 125 99)','Dia 3 (turno curto)','Dia 4 (R$ 95,70 Uber + R$ 82,14 99)','Dia 5 (+ R$ 50 por fora)','Em dinheiro','R$ 82,06 dinheiro + R$ 67,73 app','R$ 8,97 dinheiro + R$ 40,15 app'];
+base.earnings.forEach((b,i)=>S.earnings.forEach(x=>{if(x.id===b.date)x.note=NOTES[i]}));
+function count(id,v){const el=$(id),from=el.v||0;el.v=v;if(from===v||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(v);return}
+ let t0;requestAnimationFrame(function f(t){t0=t0||t;const k=Math.min(1,(t-t0)/600);el.textContent=fmt(from+(el.v-from)*k);if(k<1)requestAnimationFrame(f)})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('warn').hidden=false}render()}
+function go(n){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+n));$('back').hidden=n==='home';if(n==='home'){$('hGross').v=0;count('hGross',sum(S.earnings))}scrollTo(0,0)}
+function theme(){S.theme=S.theme==='dark'?'light':'dark';save()}
+function read(e){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));e.target.reset();dates();return o}
+function dates(){document.querySelectorAll('input[type=date]:not([data-empty])').forEach(i=>i.value=i.value||today())}
+function addEarn(e){const o=read(e);S.earnings.push({...o,id:Date.now(),amount:+o.amount,hours:+o.hours});save();go('ganhos')}
+function addFuel(e){const o=read(e);S.fuels.push({...o,id:Date.now(),amount:+o.amount});save()}
+function addExp(e){const o=read(e);S.expenses.push({id:Date.now(),title:o.title,amount:+o.amount,n:+o.n||1,paid:Math.min(+o.amount,+o.paid||0),due:o.due});save()}
+function del(k,i){S[k].splice(i,1);save()}
+function pay(i){const x=S.expenses[i];x.paid=Math.min(x.amount,x.paid+x.amount/(x.n||1));if(x.amount-x.paid<.01)x.paid=x.amount;save()}
+function unpay(i){const x=S.expenses[i];x.paid=Math.max(0,x.paid-x.amount/(x.n||1));if(x.paid<.01)x.paid=0;save()}
+const auto=(k,m)=>sum(S[k].filter(i=>i.date.startsWith(m)));
+const val=(v,a)=>v===''||v==null?a:+v;
+function loadMonth(){const f=$('mForm').elements,m=f.month.value,d=S.months[m]||{};
+ for(const k of ['gain','fuel','maint'])f[k].value=d[k]??'';
+ f.gain.placeholder='Automático: '+fmt(auto('earnings',m));f.fuel.placeholder='Automático: '+fmt(auto('fuels',m))}
+function saveMonth(e){e.preventDefault();const{month,...d}=Object.fromEntries(new FormData(e.target));S.months[month]=d;save();loadMonth()}
+function delMonth(m){delete S.months[m];save();loadMonth()}
+function list(id,key,fn){const a=S[key].map((x,i)=>[x,i]);if(key!=='expenses')a.sort((p,q)=>q[0].date.localeCompare(p[0].date));
+ $(id).innerHTML=a.map(([x,i])=>`<div class="item">${fn(x,i)}<button class="red" onclick="del('${key}',${i})">Excluir</button></div>`).join('')||'<small>Nada lançado ainda.</small>'}
+function sim(){const h=+$('sh').value,d=+$('sd').value,r=+$('sr').value,c=+$('sc').value,w=h*d*r,m=w*4.2857,n=m*(1-c/100);
+ $('shl').textContent=h.toLocaleString('pt-BR')+' h';$('sdl').textContent=d+(d>1?' dias':' dia');$('srl').textContent=fmt(r)+'/h';$('scl').textContent=c+'%';
+ $('sW').textContent=fmt(w);$('sM').textContent=fmt(m);$('sN').textContent=fmt(n);
+ $('simOut').innerHTML=`<h2>Projeção anual</h2><p>Bruto: <b>${fmt(m*12)}</b></p><p>Líquido: <b class="green">${fmt(n*12)}</b></p>`}
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ const G=sum(S.earnings),T=sum(S.expenses),P=sum(S.expenses,'paid'),m=today().slice(0,7),d=S.months[m]||{};
+ const set=(o)=>{for(const k in o)$(k).textContent=o[k]};
+ count('hGross',G);
+ const h=S.earnings.filter(i=>i.hours>0),fm=val(d.fuel,auto('fuels',m));
+ set({tb:S.theme==='dark'?'🌙 Escuro':'☀️ Claro',hCount:S.earnings.length+' registros',hLeft:fmt(T-P),hFuel:fmt(fm),hRes:fmt(val(d.gain,auto('earnings',m))-fm-val(d.maint,0)),
+  gT:fmt(G),gH:fmt(h.length?sum(h)/sum(h,'hours'):0)+'/h',gN:fmt(G*.9),gC:'('+S.earnings.length+')',fT:fmt(sum(S.fuels)),fM:fmt(auto('fuels',m)),fC:S.fuels.length,xT:fmt(T),xP:fmt(P),xL:fmt(T-P)});
+ list('earnList','earnings',x=>`<div><b class="green">${fmt(x.amount)}</b> ${esc(x.source)}<br><small>${br(x.date)}, ${x.hours>0?x.hours.toLocaleString('pt-BR')+' h, '+fmt(x.amount/x.hours)+'/h':'horas não informadas'}<br>${esc(x.note)}</small></div>`);
+ list('fuelList','fuels',x=>`<div><b class="orange">${fmt(x.amount)}</b> ${esc(x.type)}<br><small>${br(x.date)}</small></div>`);
+ list('expList','expenses',(x,i)=>`<div><b>${esc(x.title)}</b> ${fmt(x.amount)}<br><small>Pago ${fmt(x.paid)}, falta ${fmt(x.amount-x.paid)}${x.n>1?`, ${x.n}x de ${fmt(x.amount/x.n)}`:''}${x.due?', vence '+br(x.due):''}</small></div><div class="row">${x.paid<x.amount?`<button onclick="pay(${i})">${x.n>1?'Pagar parcela':'Marcar pago'}</button>`:'<span class="green">Quitado</span>'}${x.paid>0?`<button onclick="unpay(${i})">Desfazer</button>`:''}</div><div class="bar"><u style="width:${x.paid/x.amount*100}%"></u></div>`);
+ const ms=new Set([...Object.keys(S.months),...S.earnings.map(i=>i.date.slice(0,7)),...S.fuels.map(i=>i.date.slice(0,7))]);
+ $('monthList').innerHTML=[...ms].sort().reverse().map(m=>{const d=S.months[m]||{},g=val(d.gain,auto('earnings',m)),f=val(d.fuel,auto('fuels',m)),t=val(d.maint,0),r=g-f-t;
+  return `<div class="item"><div><b>${br(m)}</b><br><small>Ganhos ${fmt(g)}<br>Gasolina ${fmt(f)}<br>Manutenção ${fmt(t)}</small></div><div>Resultado <b class="${r<0?'red':'green'}">${fmt(r)}</b></div>${S.months[m]?`<button onclick="delMonth('${m}')">Limpar ajuste</button>`:''}</div>`}).join('');
+}
+dates();$('mForm').elements.month.value=today().slice(0,7);save();loadMonth();sim();
+</script>
 </body>
 </html>
