@@ -1,462 +1,938 @@
-<!-- index.html -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema Executivo de Gestão & Planejamento Financeiro</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveControl — Controle de Ganhos</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #222631;
+      --border: #2c3140;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-2: #eef1f6;
+      --border: #dde2ec;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Header fixo sem sobreposição no mobile */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .btn-header {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-header:hover {
+      border-color: var(--primary);
+    }
+
+    .app-title {
+      font-size: 1rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Resumo compacto */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-card .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .summary-card .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .value.positive { color: var(--success); }
+    .value.warning { color: var(--warning); }
+    .value.danger { color: var(--danger); }
+
+    /* 4 Botões principais em uma única linha */
+    .home-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .action-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      transition: transform 0.12s, border-color 0.2s;
+    }
+
+    .action-card:hover,
+    .action-card.active {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .action-card .icon {
+      font-size: 1.65rem;
+      line-height: 1;
+    }
+
+    .action-card .name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .sim-trigger {
+      width: 100%;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .sim-trigger:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+
+    /* Seções / Abas */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    /* Formulários */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input, select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger-sm {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .btn-toggle {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-toggle.paid {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--success);
+    }
+
+    .btn-toggle.pending {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warning);
+    }
+
+    /* Tabelas e listas */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--surface-2);
+    }
+
+    /* Sliders do simulador */
+    .slider-row {
+      margin-bottom: 14px;
+    }
+
+    .slider-row .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      padding: 0;
+      accent-color: var(--primary);
+    }
+
+    .sim-results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .summary-grid, .sim-results {
+        grid-template-columns: 1fr;
+      }
+      .home-actions {
+        gap: 6px;
+      }
+      .action-card {
+        padding: 12px 4px;
+      }
+      .action-card .icon {
+        font-size: 1.35rem;
+      }
+      .action-card .name {
+        font-size: 0.74rem;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
 
-<div class="container">
-    <!-- NAVEGAÇÃO SUPERIOR -->
-    <header class="top-nav">
-        <div class="nav-left">
-            <button class="btn-nav-home" onclick="switchView('menu')" title="Ir para Menu Principal">
-                <span class="nav-icon">🏠</span> <span>Menu Principal</span>
-            </button>
-        </div>
-        <div class="nav-right">
-            <button id="theme-toggle" class="btn-theme-emoji" onclick="toggleTheme()" title="Alternar Tema (Claro / Escuro)">
-                <span id="theme-toggle-icon">🌙</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- TOAST DE NOTIFICAÇÃO -->
-    <div id="toast-notification" class="toast"></div>
-
-    <!-- TELA 1: MENU PRINCIPAL -->
-    <section id="view-menu" class="view-section active">
-        <header class="menu-header">
-            <span class="badge-tag">Painel de Controle</span>
-            <h1>Planejamento Financeiro Executivo</h1>
-            <p>Selecione uma das opções abaixo para gerenciar seu fluxo de caixa, investimentos e metas patrimoniais:</p>
-        </header>
-
-        <div class="menu-grid">
-            <div class="menu-card" onclick="switchView('repasses')">
-                <div class="menu-card-content">
-                    <div class="menu-card-icon">📋</div>
-                    <h2>Controle de Repasses</h2>
-                    <p>Checklist dos 24 repasses mensais de R$ 2.000,00, gestão de comprovantes e controle de pendências.</p>
-                </div>
-                <div class="btn-card-wrapper"><span class="btn-card">Acessar Módulo →</span></div>
-            </div>
-
-            <div class="menu-card" onclick="switchView('rendafixa')">
-                <div class="menu-card-content">
-                    <div class="menu-card-icon">📈</div>
-                    <h2>Calculadora Renda Fixa</h2>
-                    <p>Simulador avançado de CDB vs LCI, busca automática da taxa CDI no Banco Central e IR por aporte.</p>
-                </div>
-                <div class="btn-card-wrapper"><span class="btn-card">Simular Investimento →</span></div>
-            </div>
-
-            <div class="menu-card" onclick="switchView('fechamento')">
-                <div class="menu-card-content">
-                    <div class="menu-card-icon">⚖️</div>
-                    <h2>Fechamento & Importador</h2>
-                    <p>Importador inteligente de notas em texto, conciliação de saldos em conta e comparativo de metas.</p>
-                </div>
-                <div class="btn-card-wrapper"><span class="btn-card">Registrar Fechamento →</span></div>
-            </div>
-
-            <div class="menu-card" onclick="switchView('projecao')">
-                <div class="menu-card-content">
-                    <div class="menu-card-icon">🚀</div>
-                    <h2>Projeções & Trajetória</h2>
-                    <p>Plano diretor consolidado de 25 meses com metas históricas, curva real e projeção dinâmica.</p>
-                </div>
-                <div class="btn-card-wrapper"><span class="btn-card">Ver Trajetória →</span></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- TELA 2: CONTROLE DE REPASSES -->
-    <section id="view-repasses" class="view-section">
-        <header class="header-section">
-            <div class="header-title-group">
-                <h2>Controle de Repasses (24 Meses)</h2>
-                <p class="subtitle">Dezembro/2026 a Novembro/2028 — Fluxo mensal fixo de R$ 2.000,00</p>
-            </div>
-            <div class="backup-actions">
-                <button class="btn-action-sec" onclick="exportRepassesCSV()">📊 Exportar CSV</button>
-                <button class="btn-action-sec" onclick="exportBackupJSON()">💾 Exportar Backup</button>
-                <label class="btn-action-sec btn-label-upload">
-                    📂 Importar Backup
-                    <input type="file" style="display:none" onchange="importBackupJSON(event)" accept=".json">
-                </label>
-            </div>
-        </header>
-
-        <div class="metrics-grid">
-            <div class="metric-card">
-                <span class="metric-title">Progresso</span>
-                <span id="rep-metric-months" class="metric-value">0 / 24</span>
-                <span id="rep-metric-percent" class="metric-sub">0% concluído</span>
-            </div>
-            <div class="metric-card highlight-green">
-                <span class="metric-title">Total Repassado</span>
-                <span id="rep-metric-paid" class="metric-value">R$ 0,00</span>
-                <span id="rep-metric-total" class="metric-sub">de R$ 48.000,00</span>
-            </div>
-            <div class="metric-card highlight-orange">
-                <span class="metric-title">Saldo Restante</span>
-                <span id="rep-metric-remaining" class="metric-value">R$ 48.000,00</span>
-                <span class="metric-sub">a repassar</span>
-            </div>
-        </div>
-
-        <div class="progress-bar-container">
-            <div id="rep-progress-bar" class="progress-bar" style="width: 0%;"></div>
-        </div>
-
-        <div class="filters-container">
-            <button class="filter-btn active" id="filter-rep-all" onclick="setRepFilter('all')">Todos os Meses</button>
-            <button class="filter-btn" id="filter-rep-pending" onclick="setRepFilter('pending')">Pendentes</button>
-            <button class="filter-btn" id="filter-rep-paid" onclick="setRepFilter('paid')">Concluídos</button>
-        </div>
-
-        <div id="repasses-container" class="items-wrapper"></div>
-    </section>
-
-    <!-- TELA 3: CALCULADORA DE RENDA FIXA -->
-    <section id="view-rendafixa" class="view-section">
-        <header class="header-section">
-            <div class="header-title-group">
-                <h2>Calculadora de Renda Fixa</h2>
-                <p class="subtitle">Simule rendimento de CDB, LC, LCI e LCA com alíquotas de IR por aporte.</p>
-            </div>
-        </header>
-
-        <div class="calc-layout">
-            <div class="calc-form-card calc-pro">
-                <input type="hidden" id="calc-asset-type" value="CDB">
-                <div class="segmented" role="radiogroup" aria-label="Tipo de título">
-                    <button type="button" class="seg-btn active" data-asset="CDB" role="radio" aria-checked="true" onclick="setAssetType('CDB')">
-                        <span class="seg-title">CDB / LC</span>
-                        <span class="seg-sub">Tabela regressiva de IR</span>
-                    </button>
-                    <button type="button" class="seg-btn" data-asset="LCI" role="radio" aria-checked="false" onclick="setAssetType('LCI')">
-                        <span class="seg-title">LCI / LCA</span>
-                        <span class="seg-sub">Isenção total de IR</span>
-                    </button>
-                </div>
-
-                <div class="calc-fields">
-                    <div class="input-group">
-                        <label for="rf-initial">Aplicação Inicial</label>
-                        <div class="num-stepper">
-                            <span class="num-adorn prefix">R$</span>
-                            <input type="number" id="rf-initial" value="10000" step="500" oninput="runRendaFixaCalc()">
-                            <div class="step-group">
-                                <button type="button" class="step-btn" onclick="stepInput('rf-initial', -500)">−</button>
-                                <button type="button" class="step-btn" onclick="stepInput('rf-initial', 500)">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="rf-monthly">Aporte Mensal Recorrente</label>
-                        <div class="num-stepper">
-                            <span class="num-adorn prefix">R$</span>
-                            <input type="number" id="rf-monthly" value="1000" step="100" oninput="runRendaFixaCalc()">
-                            <div class="step-group">
-                                <button type="button" class="step-btn" onclick="stepInput('rf-monthly', -100)">−</button>
-                                <button type="button" class="step-btn" onclick="stepInput('rf-monthly', 100)">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="rf-months">Prazo Total (Meses)</label>
-                        <div class="num-stepper">
-                            <input type="number" id="rf-months" value="24" min="1" max="120" oninput="runRendaFixaCalc()" onchange="clampRfMonths()">
-                            <span class="num-adorn suffix">meses</span>
-                            <div class="step-group">
-                                <button type="button" class="step-btn" onclick="stepInput('rf-months', -1)">−</button>
-                                <button type="button" class="step-btn" onclick="stepInput('rf-months', 1)">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="rf-cdi-percent">Rentabilidade do Título</label>
-                        <div class="num-stepper">
-                            <input type="number" id="rf-cdi-percent" value="120" step="5" oninput="runRendaFixaCalc()">
-                            <span class="num-adorn suffix">% do CDI</span>
-                            <div class="step-group">
-                                <button type="button" class="step-btn" onclick="stepInput('rf-cdi-percent', -5)">−</button>
-                                <button type="button" class="step-btn" onclick="stepInput('rf-cdi-percent', 5)">+</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="input-group span-2">
-                        <div class="label-row">
-                            <label for="rf-cdi-rate">Taxa CDI Anual</label>
-                            <button type="button" id="btn-refresh-cdi" class="link-btn" onclick="fetchCDIRate(true)">
-                                🔄 Sincronizar BCB
-                            </button>
-                        </div>
-                        <div class="num-stepper">
-                            <input type="number" id="rf-cdi-rate" value="13.65" step="0.10" oninput="runRendaFixaCalc()">
-                            <span class="num-adorn suffix">% a.a.</span>
-                            <div class="step-group">
-                                <button type="button" class="step-btn" onclick="stepInput('rf-cdi-rate', -0.1)">−</button>
-                                <button type="button" class="step-btn" onclick="stepInput('rf-cdi-rate', 0.1)">+</button>
-                            </div>
-                        </div>
-                        <span id="cdi-status" class="field-hint">Clique em sincronizar para buscar a taxa oficial do Banco Central.</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- CAIXA DE RESUMO EXPANDIDA E AMPLIADA HORIZONTALMENTE -->
-            <aside class="calc-result calc-result-ultra" aria-live="polite">
-                <h3 class="result-title">Resumo do Investimento</h3>
-                <dl class="result-rows">
-                    <div class="result-row">
-                        <dt>Total Aportado</dt>
-                        <dd id="rf-res-invested">R$ 0,00</dd>
-                    </div>
-                    <div class="result-row gain">
-                        <dt><span class="op">+</span> Rendimento Bruto</dt>
-                        <dd id="rf-res-gross-interest">R$ 0,00</dd>
-                    </div>
-                    <div class="result-row loss">
-                        <dt><span class="op">−</span> Imposto de Renda<small id="rf-res-ir-pct">Alíquota estimada</small></dt>
-                        <dd id="rf-res-ir-val">R$ 0,00</dd>
-                    </div>
-                </dl>
-                <div class="result-total">
-                    <span>Valor Líquido Final</span>
-                    <strong id="rf-res-total">R$ 0,00</strong>
-                </div>
-                <p class="result-foot">Ganho líquido real: <strong id="rf-res-net-gain">R$ 0,00</strong></p>
-            </aside>
-        </div>
-    </section>
-
-    <!-- TELA 4: FECHAMENTO MENSAL & IMPORTADOR (LAYOUT EMPILHADO VERTICAL E COMPACTO NO-SCROLL) -->
-    <section id="view-fechamento" class="view-section">
-        <header class="header-section" style="margin-bottom: 10px;">
-            <div class="header-title-group">
-                <h2>Fechamento Mensal & Conciliação</h2>
-                <p class="subtitle">Importe notas e registre os saldos inicial e final com salvamento individual</p>
-            </div>
-            <button class="btn-action-sec btn-whatsapp" onclick="copyWhatsAppSummary()">💬 Copiar p/ WhatsApp</button>
-        </header>
-
-        <div class="calc-form-card fechamento-compact-card">
-            <!-- SELEÇÃO DE MÊS ESTILIZADA -->
-            <div class="input-group" style="margin-bottom: 10px;">
-                <label for="fechamento-month-select" class="form-section-title">SELECIONAR MÊS DE REFERÊNCIA:</label>
-                <select id="fechamento-month-select" class="input-select" onchange="loadFechamentoMonth()"></select>
-            </div>
-
-            <!-- SALDOS INICIAL E FINAL PRÉ-COLOCADOS E EDITÁVEIS -->
-            <div class="saldos-inline-row" style="margin-bottom: 10px;">
-                <div class="input-group flex-1">
-                    <label for="fech-saldo-inicial">Saldo Inicial do Mês</label>
-                    <div class="num-stepper-save">
-                        <span class="num-adorn prefix">R$</span>
-                        <input type="number" id="fech-saldo-inicial" placeholder="0.00" step="0.01">
-                        <button type="button" class="btn-save-inline" onclick="saveSaldoInicial()">💾 Salvar</button>
-                    </div>
-                </div>
-
-                <div class="input-group flex-1">
-                    <label for="fech-saldo-final">Saldo Final Real em Conta</label>
-                    <div class="num-stepper-save">
-                        <span class="num-adorn prefix">R$</span>
-                        <input type="number" id="fech-saldo-final" placeholder="0.00" step="0.01" oninput="recalcFechamento()">
-                        <button type="button" class="btn-save-inline" onclick="saveSaldoFinal()">💾 Salvar</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- IMPORTADOR INTELIGENTE (ESTRUTURA EMPILHADA FULL-WIDTH E MINIMIZADA) -->
-            <div class="importer-card-collapsible" style="margin-top: 10px;">
-                <div class="importer-header-bar" onclick="toggleImporterAccordion()">
-                    <div class="importer-title-group">
-                        <span class="importer-icon">⚡</span>
-                        <h4>Importador Inteligente de Notas</h4>
-                    </div>
-                    <div class="accordion-actions">
-                        <button type="button" class="btn-mini btn-exemplo" onclick="event.stopPropagation(); fillNotesExample()">📋 Exemplo</button>
-                        <button type="button" id="importer-toggle-btn" class="btn-toggle-accordion">▼ Expandir Importador</button>
-                    </div>
-                </div>
-                
-                <div id="importer-content-body" class="accordion-body-content" style="display:none;">
-                    <textarea id="notes-paste-input" class="modal-textarea" rows="2" placeholder="Ex: - [ ] Aluguel 700 5&#10;- [x] Nubank 547,16 20"></textarea>
-                    <div style="margin-top:8px; display:flex; justify-content:flex-end;">
-                        <button class="btn-save" onclick="processNotesImport()">⚡ Processar & Importar Contas</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- LANÇAMENTOS DO MÊS (ESTRUTURA EMPILHADA FULL-WIDTH E MINIMIZADA) -->
-            <div class="bills-section-card" style="margin-top: 10px;">
-                <div class="bills-header-toggle" onclick="toggleBillsAccordion()">
-                    <div class="importer-title-group">
-                        <span class="importer-icon">📂</span>
-                        <h4>Lançamentos do Mês (<span id="bills-count-badge">0</span>)</h4>
-                    </div>
-                    <button type="button" id="bills-toggle-btn" class="btn-toggle-accordion">▼ Expandir Contas</button>
-                </div>
-
-                <div id="bills-content-body" class="accordion-body-content" style="display:none;">
-                    <div class="bill-input-row" style="margin-top: 8px;">
-                        <input type="text" id="bill-desc" placeholder="Nome da conta (ex: Aluguel)" class="input-text" style="flex:2;">
-                        <input type="number" id="bill-val" placeholder="R$ Valor" class="input-date" style="flex:1; min-width:90px;" step="0.01">
-                        <input type="number" id="bill-day" placeholder="Dia" class="input-date" style="width:70px;" min="1" max="31">
-                        <button class="btn-save" onclick="addBillManual()">➕ Adicionar</button>
-                    </div>
-
-                    <div id="bills-list-container" class="bills-list" style="max-height: 150px;"></div>
-
-                    <div class="bills-summary-cards" style="margin-top: 8px;">
-                        <div class="bill-sum-card">
-                            <span>Total Pago</span>
-                            <strong id="bills-total-paid" class="text-success">R$ 0,00</strong>
-                        </div>
-                        <div class="bill-sum-card">
-                            <span>Total Pendente</span>
-                            <strong id="bills-total-pending" class="text-danger">R$ 0,00</strong>
-                        </div>
-                        <div class="bill-sum-card main">
-                            <span>Total Lançado</span>
-                            <strong id="bills-total-val">R$ 0,00</strong>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- STATUS DE DESEMPENHO EM CARD ISOLADO -->
-            <div class="calc-results-summary-card" style="margin-top: 10px; padding: 12px 18px;">
-                <div class="calc-res-item">
-                    <span>Meta Prevista no Plano Diretor:</span>
-                    <strong id="fech-meta-proj">R$ 0,00</strong>
-                </div>
-                <div class="calc-res-item">
-                    <span>Status de Desempenho:</span>
-                    <strong id="fech-status-badge" class="badge-status">Aguardando Saldo Real</strong>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- TELA 5: PROJEÇÕES & TRAJETÓRIA PATRIMONIAL (HEADER COM EXATAMENTE 3 BOTÕES) -->
-    <section id="view-projecao" class="view-section">
-        <header class="header-section">
-            <div class="header-title-group">
-                <h2>Projeções & Trajetória Patrimonial</h2>
-                <p class="subtitle">Plano Diretor Consolidado — Novembro/2026 a Novembro/2028 (Ciclo de 25 Meses)</p>
-            </div>
-            <!-- EXACTLY 3 BUTTONS AS REQUESTED -->
-            <div class="backup-actions">
-                <button class="btn-action-sec" onclick="openMetaPdf()">📄 Relatório em PDF</button>
-                <button class="btn-action-sec" onclick="openChartModal()">📊 Visualizar Gráficos</button>
-                <button class="btn-action-sec btn-danger-action" onclick="resetProjecaoRealValues()" title="Resetar Fechamentos Digitados">🔄 Reset Fechamentos</button>
-            </div>
-        </header>
-
-        <div class="proj-config-bar">
-            <label for="proj-rate-input">Taxa de Rendimento Recalculada:</label>
-            <div class="input-rate-wrapper">
-                <div class="num-stepper" style="width:130px; height:36px;">
-                    <input type="number" id="proj-rate-input" value="0.90" step="0.05" onchange="updateProjecaoRate(this.value)">
-                    <span class="num-adorn suffix">% a.m.</span>
-                </div>
-            </div>
-            <button class="btn-mini" onclick="resetProjecaoRate()" title="Restaurar taxa padrão (0,90% a.m.)">↺ Padrão (0,90%)</button>
-        </div>
-
-        <div class="metrics-grid">
-            <div class="metric-card">
-                <span class="metric-title">Patrimônio Inicial</span>
-                <span class="metric-value">R$ 17.670,00</span>
-                <span class="metric-sub">Base Novembro / 2026</span>
-            </div>
-            <div class="metric-card highlight-green">
-                <span class="metric-title">Ponto Crítico / Saldo Mínimo</span>
-                <span id="proj-metric-min" class="metric-value">R$ 10.715,40</span>
-                <span class="metric-sub">Fevereiro / 2027</span>
-            </div>
-            <div class="metric-card highlight-orange">
-                <span class="metric-title">Meta Final (Novembro/2028)</span>
-                <span id="proj-metric-final" class="metric-value">R$ 70.314,97</span>
-                <span class="metric-sub">Patrimônio Mês 25</span>
-            </div>
-        </div>
-
-        <div class="info-banner">
-            💡 <strong>Dynamic Forecasting:</strong> As metas do plano diretor permanecem como referência histórica. Ao preencher o <u>Saldo Final Real</u> em conta na aba Fechamento, a trajetória é atualizada. Clique em <strong>"📊 Visualizar Gráficos"</strong> no topo para alternar entre as visualizações de Linha e Pizza.
-        </div>
-
-        <div id="projecao-items-container" class="items-wrapper"></div>
-    </section>
-</div>
-
-<!-- MODAL ANOTAÇÕES -->
-<div id="modal-note" class="modal-overlay">
-    <div class="modal-box">
-        <div class="modal-header">
-            <h3 id="note-modal-title">Anotação Executiva</h3>
-            <button class="btn-close" onclick="closeModals()">✖</button>
-        </div>
-        <textarea id="note-text-input" class="modal-textarea" rows="4" placeholder="Adicione observações sobre esta parcela ou transferência..."></textarea>
-        <div class="modal-actions">
-            <button class="btn-cancel" onclick="closeModals()">Cancelar</button>
-            <button class="btn-save" onclick="saveNoteFromModal()">Salvar Anotação</button>
-        </div>
+  <header>
+    <div class="brand-group">
+      <button class="btn-header" onclick="showView('home')">🏠 Início</button>
+      <span class="app-title">DriveControl</span>
     </div>
-</div>
+    <button class="btn-header" id="themeBtn" onclick="toggleTheme()">🌙 Escuro</button>
+  </header>
 
-<!-- MODAL VISUALIZADOR DE ARQUIVO (PDF & METAS) COM BOTÃO DE IMPRIMIR/BAIXAR DENTRO -->
-<div id="modal-viewer" class="modal-overlay">
-    <div class="modal-box modal-large">
-        <div class="modal-header">
-            <h3 id="viewer-title">Relatório Executivo PDF</h3>
-            <button class="btn-close" onclick="closeModals()">✖</button>
-        </div>
-        <div id="viewer-content" class="viewer-content"></div>
-        <div id="viewer-footer" class="viewer-footer">
-            <button class="btn-action-sec btn-whatsapp" onclick="downloadMetaPdf()">⬇️ Imprimir / Baixar PDF</button>
-        </div>
-    </div>
-</div>
+  <main>
+    <!-- Resumo compacto visível em todas as telas -->
+    <section class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Total Bruto</div>
+        <div class="value positive" id="sumGross">R$ 0,00</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Gastos Restantes</div>
+        <div class="value warning" id="sumPending">R$ 0,00</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Vale-Combustível</div>
+        <div class="value" id="sumFuel">R$ 484,00</div>
+      </div>
+    </section>
 
-<!-- MODAL DE GRÁFICOS (LINHA VS PIZZA) -->
-<div id="modal-chart" class="modal-overlay">
-    <div class="modal-box modal-large">
-        <div class="modal-header">
-            <h3>Visualização de Gráficos & Trajetória</h3>
-            <button class="btn-close" onclick="closeModals()">✖</button>
+    <!-- 4 Botões principais alinhados -->
+    <nav class="home-actions">
+      <button class="action-card" data-target="ganhos" onclick="showView('ganhos')">
+        <span class="icon">💰</span>
+        <span class="name">Ganhos</span>
+      </button>
+      <button class="action-card" data-target="gasolina" onclick="showView('gasolina')">
+        <span class="icon">⛽</span>
+        <span class="name">Gasolina</span>
+      </button>
+      <button class="action-card" data-target="adicionar" onclick="showView('adicionar')">
+        <span class="icon">➕</span>
+        <span class="name">Adicionar</span>
+      </button>
+      <button class="action-card" data-target="gastos" onclick="showView('gastos')">
+        <span class="icon">🧾</span>
+        <span class="name">Gastos</span>
+      </button>
+    </nav>
+
+    <button class="sim-trigger" onclick="showView('simulador')">
+      🧮 Simulador de Horas e Projeção Mensal
+    </button>
+
+    <!-- ABA INÍCIO -->
+    <section id="view-home" class="view active">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Últimos registros</h2>
+          <span class="badge" id="homeCount">0 dias</span>
         </div>
-        <div class="chart-modal-toolbar">
-            <div class="segmented" style="max-width: 380px;">
-                <button type="button" id="btn-chart-type-line" class="seg-btn active" onclick="switchChartType('line')">
-                    <span class="seg-title">📈 Gráfico de Linha</span>
-                    <span class="seg-sub">Evolução Meta vs Real</span>
-                </button>
-                <button type="button" id="btn-chart-type-pie" class="seg-btn" onclick="switchChartType('pie')">
-                    <span class="seg-title">🍕 Gráfico de Pizza</span>
-                    <span class="seg-sub">Composição Patrimonial</span>
-                </button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Origem</th>
+                <th>Valor</th>
+                <th>Horas</th>
+              </tr>
+            </thead>
+            <tbody id="homeRecentBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA GANHOS -->
+    <section id="view-ganhos" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Histórico de Ganhos</h2>
+          <span class="badge" id="ganhosHourly">Média: R$ 0,00/h</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Origem</th>
+                <th>Horas</th>
+                <th>Valor</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ganhosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA GASOLINA -->
+    <section id="view-gasolina" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Registrar Abastecimento</h2>
+          <span class="badge">Benefício: R$ 484,00/mês</span>
+        </div>
+        <form onsubmit="addFuel(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Data</label>
+              <input type="date" id="fuelDate" required />
             </div>
-        </div>
-        <div id="chart-modal-canvas" class="chart-container-modal"></div>
-    </div>
-</div>
+            <div class="form-group">
+              <label>Combustível</label>
+              <select id="fuelType">
+                <option value="Gasolina">Gasolina</option>
+                <option value="Etanol">Etanol</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Valor abastecido (R$)</label>
+              <input type="number" id="fuelAmount" step="0.01" min="0.01" placeholder="Ex: 150.00" required />
+            </div>
+            <div class="form-group">
+              <label>Pago com</label>
+              <select id="fuelSource">
+                <option value="Vale-Combustível">Vale-Combustível</option>
+                <option value="Bolso Próprio">Bolso Próprio</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Salvar abastecimento</button>
+        </form>
+      </div>
 
-<script src="script.js"></script>
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Abastecimentos</h2>
+          <span class="badge" id="fuelTotalBadge">Total: R$ 0,00</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Tipo</th>
+                <th>Origem</th>
+                <th>Valor</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="fuelBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA ADICIONAR GANHO -->
+    <section id="view-adicionar" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Adicionar Novo Ganho</h2>
+        </div>
+        <form onsubmit="addEarning(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Data</label>
+              <input type="date" id="earnDate" required />
+            </div>
+            <div class="form-group">
+              <label>Plataforma / Origem</label>
+              <select id="earnSource">
+                <option value="Uber + 99">Uber + 99</option>
+                <option value="Uber">Uber</option>
+                <option value="99">99</option>
+                <option value="Por fora">Por fora</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Valor ganho (R$)</label>
+              <input type="number" id="earnAmount" step="0.01" min="0.01" placeholder="Ex: 150.00" required />
+            </div>
+            <div class="form-group">
+              <label>Horas trabalhadas (opcional)</label>
+              <input type="number" id="earnHours" step="0.05" min="0" placeholder="Ex: 3.5" />
+            </div>
+            <div class="form-group full">
+              <label>Observação (opcional)</label>
+              <input type="text" id="earnNote" placeholder="Ex: 10 corridas, bônus Uber..." />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Salvar ganho</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ABA GASTOS (IPVA, SEGURO, MANUTENÇÃO) -->
+    <section id="view-gastos" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Adicionar Gasto ou Meta</h2>
+        </div>
+        <form onsubmit="addExpense(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Descrição</label>
+              <input type="text" id="expTitle" placeholder="Ex: IPVA, Seguro, Troca de óleo" required />
+            </div>
+            <div class="form-group">
+              <label>Valor total (R$)</label>
+              <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="Ex: 1200.00" required />
+            </div>
+            <div class="form-group">
+              <label>Valor já pago (R$)</label>
+              <input type="number" id="expPaid" step="0.01" min="0" value="0" />
+            </div>
+            <div class="form-group">
+              <label>Vencimento (opcional)</label>
+              <input type="date" id="expDue" />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Salvar gasto</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Controle de Gastos</h2>
+          <span class="badge" id="expTotalRestante">Restante: R$ 0,00</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Total</th>
+                <th>Restante</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="expensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULADOR DE HORAS -->
+    <section id="view-simulador" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Simulador de Horas</h2>
+        </div>
+
+        <div class="slider-row">
+          <div class="top">
+            <span>Horas por dia</span>
+            <strong id="lblHours">3,0 h</strong>
+          </div>
+          <input type="range" id="simHours" min="1" max="8" step="0.5" value="3" oninput="updateSim()" />
+        </div>
+
+        <div class="slider-row">
+          <div class="top">
+            <span>Dias por semana</span>
+            <strong id="lblDays">7 dias</strong>
+          </div>
+          <input type="range" id="simDays" min="1" max="7" step="1" value="7" oninput="updateSim()" />
+        </div>
+
+        <div class="slider-row">
+          <div class="top">
+            <span>Média bruta por hora</span>
+            <strong id="lblRate">R$ 46,00/h</strong>
+          </div>
+          <input type="range" id="simRate" min="25" max="75" step="1" value="46" oninput="updateSim()" />
+        </div>
+
+        <div class="slider-row">
+          <div class="top">
+            <span>Desconto de custos/manutenção (%)</span>
+            <strong id="lblCost">10%</strong>
+          </div>
+          <input type="range" id="simCost" min="0" max="35" step="1" value="10" oninput="updateSim()" />
+        </div>
+
+        <div class="sim-results">
+          <div class="summary-card">
+            <div class="label">Por Semana (Bruto)</div>
+            <div class="value" id="simWeek">R$ 0,00</div>
+          </div>
+          <div class="summary-card">
+            <div class="label">Por Mês (Bruto)</div>
+            <div class="value" id="simMonthGross">R$ 0,00</div>
+          </div>
+          <div class="summary-card">
+            <div class="label">Por Mês (Líquido)</div>
+            <div class="value positive" id="simMonthNet">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "drivecontrol_v2";
+    const MONTHLY_FUEL_BENEFIT = 484.0; // R$ 324 + R$ 160
+
+    const defaultState = {
+      theme: "dark",
+      earnings: [
+        { id: 1, date: "2026-12-09", source: "Uber", amount: 100.00, hours: 2.17, note: "Dia 1 (9 corridas)" },
+        { id: 2, date: "2026-12-11", source: "Uber + 99", amount: 208.00, hours: 4.50, note: "Dia 2 (R$ 83 Uber + R$ 125 99)" },
+        { id: 3, date: "2026-12-13", source: "Uber + 99", amount: 50.00, hours: 1.13, note: "Dia 3 (turno curto)" },
+        { id: 4, date: "2026-12-21", source: "Uber + 99", amount: 177.84, hours: 0, note: "Dia 4 (R$ 95,70 Uber + R$ 82,14 99)" },
+        { id: 5, date: "2026-12-23", source: "Uber + 99 + Por fora", amount: 151.41, hours: 0, note: "Dia 5 (+ R$ 50 por fora)" },
+        { id: 6, date: "2026-12-25", source: "99", amount: 42.97, hours: 0, note: "Em dinheiro" },
+        { id: 7, date: "2026-12-26", source: "99", amount: 149.79, hours: 0, note: "R$ 82,06 dinheiro + R$ 67,73 app" },
+        { id: 8, date: "2026-12-28", source: "99", amount: 49.12, hours: 0, note: "R$ 8,97 dinheiro + R$ 40,15 app" }
+      ],
+      fuels: [],
+      expenses: [
+        { id: 101, title: "IPVA", amount: 1500.00, paid: 0.00, due: "" },
+        { id: 102, title: "Seguro / Proteção", amount: 1800.00, paid: 0.00, due: "" },
+        { id: 103, title: "Reserva Manutenção", amount: 500.00, paid: 0.00, due: "" }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmt(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function fmtDate(d) {
+      if (!d) return "-";
+      const [y, m, day] = d.split("-");
+      return `${day}/${m}/${y}`;
+    }
+
+    function showView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".action-card").forEach(b => b.classList.remove("active"));
+      const targetView = document.getElementById("view-" + name);
+      if (targetView) targetView.classList.add("active");
+      const targetBtn = document.querySelector(`.action-card[data-target="${name}"]`);
+      if (targetBtn) targetBtn.classList.add("active");
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeBtn").textContent = state.theme === "dark" ? "🌙 Escuro" : "☀️ Claro";
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      save();
+    }
+
+    function addEarning(e) {
+      e.preventDefault();
+      state.earnings.push({
+        id: Date.now(),
+        date: document.getElementById("earnDate").value,
+        source: document.getElementById("earnSource").value,
+        amount: parseFloat(document.getElementById("earnAmount").value) || 0,
+        hours: parseFloat(document.getElementById("earnHours").value) || 0,
+        note: document.getElementById("earnNote").value.trim()
+      });
+      e.target.reset();
+      save();
+      showView("ganhos");
+    }
+
+    function deleteEarning(id) {
+      state.earnings = state.earnings.filter(i => i.id !== id);
+      save();
+    }
+
+    function addFuel(e) {
+      e.preventDefault();
+      state.fuels.push({
+        id: Date.now(),
+        date: document.getElementById("fuelDate").value,
+        type: document.getElementById("fuelType").value,
+        amount: parseFloat(document.getElementById("fuelAmount").value) || 0,
+        source: document.getElementById("fuelSource").value
+      });
+      e.target.reset();
+      save();
+    }
+
+    function deleteFuel(id) {
+      state.fuels = state.fuels.filter(i => i.id !== id);
+      save();
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("expAmount").value) || 0;
+      const paid = Math.min(amount, parseFloat(document.getElementById("expPaid").value) || 0);
+      state.expenses.push({
+        id: Date.now(),
+        title: document.getElementById("expTitle").value.trim(),
+        amount,
+        paid,
+        due: document.getElementById("expDue").value
+      });
+      e.target.reset();
+      save();
+    }
+
+    function toggleExpensePaid(id) {
+      const item = state.expenses.find(i => i.id === id);
+      if (!item) return;
+      item.paid = item.paid >= item.amount ? 0 : item.amount;
+      save();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(i => i.id !== id);
+      save();
+    }
+
+    function updateSim() {
+      const hours = parseFloat(document.getElementById("simHours").value);
+      const days = parseInt(document.getElementById("simDays").value, 10);
+      const rate = parseFloat(document.getElementById("simRate").value);
+      const cost = parseFloat(document.getElementById("simCost").value);
+
+      const weekGross = hours * days * rate;
+      const monthGross = weekGross * 4.2857;
+      const monthNet = monthGross * (1 - cost / 100);
+
+      document.getElementById("lblHours").textContent = `${hours.toFixed(1).replace(".", ",")} h`;
+      document.getElementById("lblDays").textContent = `${days} ${days === 1 ? "dia" : "dias"}`;
+      document.getElementById("lblRate").textContent = `${fmt(rate)}/h`;
+      document.getElementById("lblCost").textContent = `${cost}%`;
+
+      document.getElementById("simWeek").textContent = fmt(weekGross);
+      document.getElementById("simMonthGross").textContent = fmt(monthGross);
+      document.getElementById("simMonthNet").textContent = fmt(monthNet);
+    }
+
+    function renderAll() {
+      applyTheme();
+
+      // Ordenar ganhos por data desc
+      const sortedEarnings = [...state.earnings].sort((a, b) => b.date.localeCompare(a.date));
+      const totalGross = state.earnings.reduce((acc, i) => acc + i.amount, 0);
+
+      // Média por hora considerando apenas registros com horas informadas
+      const withHours = state.earnings.filter(i => i.hours > 0);
+      const sumHours = withHours.reduce((acc, i) => acc + i.hours, 0);
+      const sumAmountHours = withHours.reduce((acc, i) => acc + i.amount, 0);
+      const avgHourly = sumHours > 0 ? sumAmountHours / sumHours : 0;
+
+      // Combustível
+      const fuelBenefitSpent = state.fuels
+        .filter(f => f.source === "Vale-Combustível")
+        .reduce((acc, f) => acc + f.amount, 0);
+      const fuelTotal = state.fuels.reduce((acc, f) => acc + f.amount, 0);
+      const fuelRemaining = Math.max(0, MONTHLY_FUEL_BENEFIT - fuelBenefitSpent);
+
+      // Gastos
+      const pendingExpenses = state.expenses.reduce((acc, e) => acc + Math.max(0, e.amount - e.paid), 0);
+
+      // Atualizar topo
+      document.getElementById("sumGross").textContent = fmt(totalGross);
+      document.getElementById("sumPending").textContent = fmt(pendingExpenses);
+      document.getElementById("sumFuel").textContent = fmt(fuelRemaining);
+
+      // Home
+      document.getElementById("homeCount").textContent = `${state.earnings.length} registros`;
+      document.getElementById("homeRecentBody").innerHTML = sortedEarnings.slice(0, 5).map(i => `
+        <tr>
+          <td>${fmtDate(i.date)}</td>
+          <td><span class="badge">${i.source}</span></td>
+          <td><strong>${fmt(i.amount)}</strong></td>
+          <td>${i.hours > 0 ? i.hours.toFixed(1).replace(".", ",") + "h" : "-"}</td>
+        </tr>
+      `).join("");
+
+      // Ganhos
+      document.getElementById("ganhosHourly").textContent = `Média: ${fmt(avgHourly)}/h`;
+      document.getElementById("ganhosBody").innerHTML = sortedEarnings.map(i => `
+        <tr>
+          <td>${fmtDate(i.date)}</td>
+          <td>${i.source}${i.note ? `<br><small style="color:var(--text-muted)">${i.note}</small>` : ""}</td>
+          <td>${i.hours > 0 ? i.hours.toFixed(1).replace(".", ",") + "h" : "-"}</td>
+          <td><strong>${fmt(i.amount)}</strong></td>
+          <td><button class="btn-danger-sm" onclick="deleteEarning(${i.id})">Excluir</button></td>
+        </tr>
+      `).join("");
+
+      // Gasolina
+      document.getElementById("fuelTotalBadge").textContent = `Total: ${fmt(fuelTotal)}`;
+      document.getElementById("fuelBody").innerHTML = state.fuels.length
+        ? [...state.fuels].sort((a, b) => b.date.localeCompare(a.date)).map(f => `
+          <tr>
+            <td>${fmtDate(f.date)}</td>
+            <td>${f.type}</td>
+            <td>${f.source}</td>
+            <td><strong>${fmt(f.amount)}</strong></td>
+            <td><button class="btn-danger-sm" onclick="deleteFuel(${f.id})">Excluir</button></td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="5" style="color:var(--text-muted);text-align:center;">Nenhum abastecimento registrado ainda.</td></tr>`;
+
+      // Gastos
+      document.getElementById("expTotalRestante").textContent = `Restante: ${fmt(pendingExpenses)}`;
+      document.getElementById("expensesBody").innerHTML = state.expenses.map(e => {
+        const rest = Math.max(0, e.amount - e.paid);
+        const isPaid = rest === 0;
+        return `
+          <tr>
+            <td>${e.title}${e.due ? `<br><small style="color:var(--text-muted)">Venc: ${fmtDate(e.due)}</small>` : ""}</td>
+            <td>${fmt(e.amount)}</td>
+            <td><strong>${fmt(rest)}</strong></td>
+            <td>
+              <button class="btn-toggle ${isPaid ? "paid" : "pending"}" onclick="toggleExpensePaid(${e.id})">
+                ${isPaid ? "Pago" : "Pendente"}
+              </button>
+            </td>
+            <td><button class="btn-danger-sm" onclick="deleteExpense(${e.id})">Excluir</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      updateSim();
+    }
+
+    // Definir data de hoje nos formulários
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("earnDate").value = today;
+    document.getElementById("fuelDate").value = today;
+
+    renderAll();
+  </script>
 </body>
 </html>
