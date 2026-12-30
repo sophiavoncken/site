@@ -38,6 +38,8 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
 .green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
 @media(min-width:900px){main{max-width:860px;padding:12px 16px}.road{height:30px;margin:4px 0 8px}.road:before{top:14px}.road span{top:1px;font-size:1.25rem}.screen{gap:10px}.panel{padding:11px}#s-home{grid-template-columns:repeat(2,minmax(0,1fr))}#s-home>*{grid-column:1/-1;order:1}#s-home>.meter,#s-home>.panel:not(#alert):not(details),#s-home>.banner{grid-column:auto}#s-home>.meter,#s-home>.panel:not(#alert):not(details){order:0}.meter{padding:8px;border-radius:14px 14px 8px 8px}.meter .big{font-size:2.4rem}.stat{padding:8px 10px}.menu{gap:12px}.menu button{padding:18px 8px;font-size:1.08rem}.menu i{font-size:2.1rem}.banner{padding:16px 18px;font-size:1.08rem}}
 @media(max-width:380px){h1{font-size:1.35rem}main{padding:10px}button{padding:8px}.menu{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:7px}.stat b{font-size:1rem}.meter .big{font-size:2.7rem}}
+@media(max-width:600px){button,input,select,summary{min-height:44px}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input[type=range]{min-height:32px}.form{grid-template-columns:minmax(0,1fr)}.item>div:first-child{flex-basis:100%}.item .row{flex:1 1 100%}.item .row>*,.panel .row>button{flex:1}.item>button{width:100%}}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--card2);border:2px solid var(--road);border-radius:12px;animation:in .25s}#toast[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -62,6 +64,7 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
 <section class="screen" id="s-ganhos">
  <div class="stats"><div class="stat"><span>Total acumulado</span><b id="gT" class="green"></b></div><div class="stat"><span>Média por hora</span><b id="gH" class=""></b></div><div class="stat"><span>Líquido (-10% manut.)</span><b id="gN" class=""></b></div></div>
  <h2>Últimos registros <small id="gC"></small></h2>
+ <label>Filtrar por mês<select id="f_earnings" onchange="render()"><option value="">Todos os meses</option></select></label><small id="t_earnings"></small>
  <div class="list" id="earnList"></div>
 </section>
 
@@ -86,6 +89,7 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
    <label>Valor (R$)<input type="number" name="amount" step="0.01" min="0.01" required></label>
    <button class="primary">Salvar abastecimento</button>
   </form></div>
+ <label>Filtrar por mês<select id="f_fuels" onchange="render()"><option value="">Todos os meses</option></select></label><small id="t_fuels"></small>
  <div class="list" id="fuelList"></div>
 </section>
 
@@ -124,6 +128,7 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
  <div class="panel" id="simOut"></div>
 </section>
 </main>
+<div id="toast" role="status" hidden>Lançamento excluído <button onclick="undo()">Desfazer</button></div>
 <script>
 const KEY='drivecontrol_v3';
 const $=id=>document.getElementById(id);
@@ -166,7 +171,7 @@ async function connect(){const main=document.querySelector('main');main.inert=tr
   doc=d})(),new Promise((_,no)=>setTimeout(no,10000))])}catch(e){}
  main.inert=false;render();loadMonth();
  status(doc?'Salvamento na conta ativo ✓':'Salvando só neste aparelho',!doc)}
-function put(k,form,o){const i=form.dataset.i;if(i===undefined)S[k].push({id:Date.now(),...o});else S[k][i]={...S[k][i],...o};delete form.dataset.i;save()}
+function put(k,form,o){const fl=$('f_'+k);if(fl)fl.value='';const i=form.dataset.i;if(i===undefined)S[k].push({id:Date.now(),...o});else S[k][i]={...S[k][i],...o};delete form.dataset.i;save()}
 function edit(k,i){const scr={earnings:'adicionar',fuels:'gasolina',expenses:'gastos'}[k];go(scr);
  const f=document.querySelector('#s-'+scr+' form');f.dataset.i=i;for(const [n,v] of Object.entries(S[k][i]))if(f.elements[n])f.elements[n].value=v;
  f.querySelector('.primary').textContent='Salvar alteração';f.scrollIntoView()}
@@ -174,7 +179,7 @@ function ask(b,fn){if(b.dataset.ok)return fn();b.dataset.ok=1;const t=b.textCont
 function backup(){$('bk').value=JSON.stringify(S);$('bk').select();navigator.clipboard?.writeText($('bk').value).then(()=>status('Backup copiado ✓'),()=>{})}
 function restore(b){let d;try{d=JSON.parse($('bk').value)}catch(e){}
  if(!d||![d.earnings,d.fuels,d.expenses].every(Array.isArray))return status('Backup inválido',true);
- ask(b,()=>{S={...d,months:d.months||{}};save();loadMonth()})}
+ ask(b,()=>{S={...d,months:d.months||{}};gone=null;$('toast').hidden=true;save();loadMonth()})}
 async function report(len){const per=($('mForm').elements.month.value||today()).slice(0,len),inP=i=>i.date.startsWith(per);
  const num=v=>(+v||0).toFixed(2).replace('.',','),txt=v=>{v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const ms=[...new Set([...Object.keys(S.months),...S.earnings.map(i=>i.date.slice(0,7)),...S.fuels.map(i=>i.date.slice(0,7))])].filter(m=>m.startsWith(per)).sort();
@@ -191,14 +196,17 @@ async function report(len){const per=($('mForm').elements.month.value||today()).
  try{const d=await window.claude?.use('downloads');
   if(d)await d.save({filename,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}
   $('rmsg').textContent='Relatório gerado: '+filename}catch(e){$('rmsg').textContent='O relatório não foi baixado. Tente de novo.'}}
-function go(n){document.querySelectorAll('form:not(#mForm)').forEach(f=>{if(f.dataset.i!==undefined){delete f.dataset.i;f.reset();dates();const b=f.querySelector('.primary');b.textContent=b.dataset.t}});document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+n));$('back').hidden=n==='home';if(n==='home'){$('hGross').v=0;count('hGross',sum(S.earnings))}scrollTo(0,0)}
+function resetForms(){document.querySelectorAll('form:not(#mForm)').forEach(f=>{if(f.dataset.i!==undefined){delete f.dataset.i;f.reset();dates();const b=f.querySelector('.primary');b.textContent=b.dataset.t}});}
+function go(n){resetForms();document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+n));$('back').hidden=n==='home';if(n==='home'){$('hGross').v=0;count('hGross',sum(S.earnings))}scrollTo(0,0)}
 function theme(){S.theme=S.theme==='dark'?'light':'dark';save()}
 function read(e){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));e.target.reset();dates();const b=e.target.querySelector('.primary');if(b)b.textContent=b.dataset.t;return o}
 function dates(){document.querySelectorAll('input[type=date]:not([data-empty])').forEach(i=>i.value=i.value||today())}
 function addEarn(e){const o=read(e);put('earnings',e.target,{...o,amount:+o.amount,hours:+o.hours});go('ganhos')}
 function addFuel(e){const o=read(e);put('fuels',e.target,{...o,amount:+o.amount})}
 function addExp(e){const o=read(e);put('expenses',e.target,{title:o.title,amount:+o.amount,n:+o.n||1,paid:Math.min(+o.amount,+o.paid||0),due:o.due})}
-function del(k,i){S[k].splice(i,1);save()}
+let gone=null,timer;
+function del(k,i){resetForms();gone={k,i,x:S[k].splice(i,1)[0]};save();$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true;gone=null},7000)}
+function undo(){if(!gone)return;resetForms();S[gone.k].splice(gone.i,0,gone.x);gone=null;clearTimeout(timer);$('toast').hidden=true;save()}
 function pay(i){const x=S.expenses[i];x.paid=Math.min(x.amount,x.paid+x.amount/(x.n||1));if(x.amount-x.paid<.01)x.paid=x.amount;save()}
 function unpay(i){const x=S.expenses[i];x.paid=Math.max(0,x.paid-x.amount/(x.n||1));if(x.paid<.01)x.paid=0;save()}
 const auto=(k,m)=>sum(S[k].filter(i=>i.date.startsWith(m)));
@@ -208,7 +216,11 @@ function loadMonth(){const f=$('mForm').elements,m=f.month.value,d=S.months[m]||
  f.gain.placeholder='Automático: '+fmt(auto('earnings',m));f.fuel.placeholder='Automático: '+fmt(auto('fuels',m))}
 function saveMonth(e){e.preventDefault();const{month,...d}=Object.fromEntries(new FormData(e.target));S.months[month]=d;save();loadMonth()}
 function delMonth(m){delete S.months[m];save();loadMonth()}
-function list(id,key,fn){const a=S[key].map((x,i)=>[x,i]);if(key!=='expenses')a.sort((p,q)=>q[0].date.localeCompare(p[0].date));
+function list(id,key,fn){const a=S[key].map((x,i)=>[x,i]);if(key!=='expenses'){a.sort((p,q)=>q[0].date.localeCompare(p[0].date));
+  const f=$('f_'+key),cur=f.value,ms=[...new Set(a.map(([x])=>x.date.slice(0,7)))];
+  f.innerHTML='<option value="">Todos os meses</option>'+ms.map(m=>`<option value="${esc(m)}">${esc(br(m))}</option>`).join('');f.value=ms.includes(cur)?cur:'';
+  if(f.value)a.splice(0,a.length,...a.filter(([x])=>x.date.startsWith(f.value)));
+  $('t_'+key).textContent=f.value?'Total do mês: '+fmt(sum(a.map(([x])=>x))):''}
  $(id).innerHTML=a.map(([x,i])=>`<div class="item">${fn(x,i)}<div class="row"><button onclick="edit('${key}',${i})">Editar</button><button class="red" onclick="ask(this,()=>del('${key}',${i}))">Excluir</button></div></div>`).join('')||'<small>Nada lançado ainda.</small>'}
 function sim(){const h=+$('sh').value,d=+$('sd').value,r=+$('sr').value,c=+$('sc').value,w=h*d*r,m=w*4.2857,n=m*(1-c/100);
  $('shl').textContent=h.toLocaleString('pt-BR')+' h';$('sdl').textContent=d+(d>1?' dias':' dia');$('srl').textContent=fmt(r)+'/h';$('scl').textContent=c+'%';
