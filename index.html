@@ -36,6 +36,10 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
 .list{display:grid;gap:8px}.item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px;border-left:4px solid var(--road)}
 .row{display:flex;gap:6px;align-items:center}.bar{flex-basis:100%;height:6px;background:var(--card2);border-radius:9px;overflow:hidden}.bar u{display:block;height:100%;background:var(--green);animation:grow .7s}
 .green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
+.goal{display:grid;grid-template-columns:minmax(100px,40%) minmax(0,1fr);gap:12px;align-items:center;background:linear-gradient(135deg,var(--card),var(--card2));border-color:var(--road)}
+.goal h2{font-size:1.1rem;margin-bottom:2px}.gauge{text-align:center}.gauge svg{width:100%;max-width:170px;display:block;margin:auto}.gauge path{fill:none;stroke:var(--road);stroke-width:11;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset 1s ease-out}.gauge .track{stroke:var(--line);stroke-dasharray:none;stroke-dashoffset:0}
+.gauge b{display:block;margin-top:-28px;position:relative;font-size:1.6rem}.gauge small{display:block}.money{display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:700}.money input{padding:6px 10px}
+.done{border-color:var(--green)}.done .gauge path:not(.track){stroke:var(--green)}
 @media(min-width:900px){main{max-width:860px;padding:12px 16px}.road{height:30px;margin:4px 0 8px}.road:before{top:14px}.road span{top:1px;font-size:1.25rem}.screen{gap:10px}.panel{padding:11px}#s-home{grid-template-columns:repeat(2,minmax(0,1fr))}#s-home>*{grid-column:1/-1;order:1}#s-home>.meter,#s-home>.panel:not(#alert):not(details),#s-home>.banner{grid-column:auto}#s-home>.meter,#s-home>.panel:not(#alert):not(details){order:0}.meter{padding:8px;border-radius:14px 14px 8px 8px}.meter .big{font-size:2.4rem}.stat{padding:8px 10px}.menu{gap:12px}.menu button{padding:18px 8px;font-size:1.08rem}.menu i{font-size:2.1rem}.banner{padding:16px 18px;font-size:1.08rem}}
 @media(max-width:380px){h1{font-size:1.35rem}main{padding:10px}button{padding:8px}.menu{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:7px}.stat b{font-size:1rem}.meter .big{font-size:2.7rem}}
 @media(max-width:600px){button,input,select,summary{min-height:44px}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none}input[type=range]{min-height:32px}.form{grid-template-columns:minmax(0,1fr)}.item>div:first-child{flex-basis:100%}.item .row{flex:1 1 100%}.item .row>*,.panel .row>button{flex:1}.item>button{width:100%}}
@@ -54,7 +58,10 @@ textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);
  <div class="meter">Total bruto<span class="big" id="hGross"></span><small id="hCount" style="color:#9fb0c6"></small></div>
  <div class="stats"><div class="stat"><span>Gastos restantes</span><b id="hLeft" class="orange"></b></div><div class="stat"><span>Gasolina no mês</span><b id="hFuel" class=""></b></div><div class="stat"><span>Resultado do mês</span><b id="hRes" class="green"></b></div></div>
  <div class="panel" id="alert" hidden></div>
- <div class="panel"><label>Meta de ganhos do mês (R$)<input type="number" min="0" id="goal" onchange="S.goal=+this.value;save()"></label><div class="bar" style="margin:10px 0 4px"><u id="gbar"></u></div><small id="gtxt"></small></div>
+ <div class="panel goal" id="gbox">
+  <div class="gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path class="track" d="M10 62A50 50 0 0 1 110 62"/><path id="garc" pathLength="100" d="M10 62A50 50 0 0 1 110 62"/></svg><b id="gpct"></b><small id="gsub"></small></div>
+  <div><h2>🏁 Meta do mês</h2><div id="gtxt"></div><label class="money">R$<input type="number" min="0" id="goal" placeholder="Definir meta" aria-label="Valor da meta do mês" onchange="S.goal=+this.value;save()"></label></div>
+ </div>
  <nav class="menu"><button onclick="go('ganhos')"><i>💰</i>Ganhos</button><button onclick="go('gasolina')"><i>⛽</i>Gasolina</button><button onclick="go('adicionar')"><i>➕</i>Adicionar</button><button onclick="go('gastos')"><i>🧾</i>Gastos</button></nav>
  <button class="banner" onclick="go('resumo')">📅 Resumo mensal<small>Ganhos, gasolina e manutenção mês a mês</small></button>
  <button class="banner" onclick="go('sim')">🧮 Simulador de horas<small>Projete ganhos por semana, mês e ano</small></button>
@@ -235,8 +242,10 @@ function render(){
  set({tb:S.theme==='dark'?'🌙 Escuro':'☀️ Claro',hCount:S.earnings.length+' registros',hLeft:fmt(T-P),hFuel:fmt(fm),hRes:fmt(val(d.gain,auto('earnings',m))-fm-val(d.maint,0)),
   gT:fmt(G),gH:fmt(h.length?sum(h)/sum(h,'hours'):0)+'/h',gN:fmt(G*.9),gC:'('+S.earnings.length+')',fT:fmt(sum(S.fuels)),fM:fmt(auto('fuels',m)),fC:S.fuels.length,xT:fmt(T),xP:fmt(P),xL:fmt(T-P)});
  const mg=val(d.gain,auto('earnings',m)),gl=S.goal||0,left=new Date(+m.slice(0,4),+m.slice(5),0).getDate()-+today().slice(8)+1;
- $('goal').value=gl||'';$('gbar').style.width=(gl?Math.min(100,mg/gl*100):0)+'%';
- $('gtxt').textContent=!gl?'Defina uma meta para acompanhar.':mg>=gl?'Meta batida!':`Faltam ${fmt(gl-mg)}, cerca de ${fmt((gl-mg)/left)} por dia até o fim do mês.`;
+ $('goal').value=gl||'';const pc=gl?mg/gl*100:0;
+ $('garc').style.strokeDashoffset=100-Math.min(100,pc);$('garc').style.opacity=pc>0?1:0;$('gpct').textContent=Math.floor(pc)+'%';
+ $('gsub').textContent=gl?fmt(mg):'';$('gbox').classList.toggle('done',gl>0&&mg>=gl);
+ $('gtxt').innerHTML=!gl?'<small>Digite um valor para acompanhar.</small>':mg>=gl?'<b class="green">Meta batida! 🎉</b>':`<b>Faltam ${fmt(gl-mg)}</b><br><small>${fmt((gl-mg)/left)} por dia, em ${left} ${left>1?'dias':'dia'}</small>`;
  const lim=new Date(Date.now()+10*864e5).toISOString().slice(0,10),due=S.expenses.filter(x=>x.due&&x.due<=lim&&x.paid<x.amount);
  $('alert').hidden=!due.length;$('alert').innerHTML=due.map(x=>`<p class="orange">⚠️ ${esc(x.title)}: ${x.due<today()?'venceu':'vence'} em ${br(x.due)}</p>`).join('');
  list('earnList','earnings',x=>`<div><b class="green">${fmt(x.amount)}</b> ${esc(x.source)}<br><small>${br(x.date)}, ${x.hours>0?x.hours.toLocaleString('pt-BR')+' h, '+fmt(x.amount/x.hours)+'/h':'horas não informadas'}<br>${esc(x.note)}</small></div>`);
