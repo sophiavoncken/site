@@ -32,6 +32,7 @@ button:hover{border-color:var(--road)}button:active{transform:scale(.95)}:focus-
 input,select{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:1rem}
 input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
 .primary{background:var(--road);color:#151515;border:0;padding:12px;grid-column:1/-1}
+textarea{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px;margin:8px 0}summary{cursor:pointer;font-weight:700}
 .list{display:grid;gap:8px}.item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:11px;border-left:4px solid var(--road)}
 .row{display:flex;gap:6px;align-items:center}.bar{flex-basis:100%;height:6px;background:var(--card2);border-radius:9px;overflow:hidden}.bar u{display:block;height:100%;background:var(--green);animation:grow .7s}
 .green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
@@ -43,15 +44,19 @@ input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
 <body>
 <main>
 <header><h1>DriveControl</h1><div class="row"><button id="back" onclick="go('home')" hidden>← Voltar</button><button id="tb" onclick="theme()"></button></div></header>
+<p><small id="st" role="status"></small></p>
 <div class="road" aria-hidden="true"><span>🚗</span></div>
 <p id="warn" class="red" hidden>Este navegador não está salvando os dados. Eles serão perdidos ao fechar a página.</p>
 
 <section class="screen active" id="s-home">
  <div class="meter">Total bruto<span class="big" id="hGross"></span><small id="hCount" style="color:#9fb0c6"></small></div>
  <div class="stats"><div class="stat"><span>Gastos restantes</span><b id="hLeft" class="orange"></b></div><div class="stat"><span>Gasolina no mês</span><b id="hFuel" class=""></b></div><div class="stat"><span>Resultado do mês</span><b id="hRes" class="green"></b></div></div>
+ <div class="panel" id="alert" hidden></div>
+ <div class="panel"><label>Meta de ganhos do mês (R$)<input type="number" min="0" id="goal" onchange="S.goal=+this.value;save()"></label><div class="bar" style="margin:10px 0 4px"><u id="gbar"></u></div><small id="gtxt"></small></div>
  <nav class="menu"><button onclick="go('ganhos')"><i>💰</i>Ganhos</button><button onclick="go('gasolina')"><i>⛽</i>Gasolina</button><button onclick="go('adicionar')"><i>➕</i>Adicionar</button><button onclick="go('gastos')"><i>🧾</i>Gastos</button></nav>
  <button class="banner" onclick="go('resumo')">📅 Resumo mensal<small>Ganhos, gasolina e manutenção mês a mês</small></button>
  <button class="banner" onclick="go('sim')">🧮 Simulador de horas<small>Projete ganhos por semana, mês e ano</small></button>
+ <details class="panel" style="grid-column:1/-1"><summary>💾 Backup dos dados</summary><p><small>Copie o texto e guarde em um lugar seguro. Para restaurar, cole aqui e toque em Restaurar.</small></p><textarea id="bk" rows="4" style="width:100%"></textarea><div class="row"><button onclick="backup()">Copiar backup</button><button onclick="restore(this)">Restaurar</button></div></details>
 </section>
 
 <section class="screen" id="s-ganhos">
@@ -64,7 +69,7 @@ input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
  <div class="panel"><h2>Novo ganho</h2>
   <form class="form" onsubmit="addEarn(event)">
    <label>Data<input type="date" name="date" required></label>
-   <label>Origem<select name="source"><option>Uber + 99</option><option>Uber</option><option>99</option><option>Por fora</option></select></label>
+   <label>Origem<select name="source"><option>Uber + 99</option><option>Uber</option><option>99</option><option>Por fora</option><option>Uber + 99 + Por fora</option></select></label>
    <label>Valor (R$)<input type="number" name="amount" step="0.01" min="0.01" required></label>
    <label>Horas (opcional)<input type="number" name="hours" step="0.01" min="0"></label>
    <label>Observação<input name="note"></label>
@@ -108,6 +113,8 @@ input[type=range]{padding:0;accent-color:var(--road)}.wide{grid-column:1/-1}
    <button class="primary">Salvar mês</button>
   </form>
   <small>Campo em branco em ganhos ou gasolina usa a soma dos lançamentos diários. Um valor preenchido substitui essa soma. IPVA e seguro ficam em Contas e não entram neste resultado.</small></div>
+ <div class="panel"><h2>Relatório em planilha</h2><div class="row" style="flex-wrap:wrap"><button onclick="report(7)">📄 Baixar mês selecionado</button><button onclick="report(4)">📄 Baixar ano</button></div><small id="rmsg" role="status">Usa o mês escolhido em “Lançar mês”.</small></div>
+ <div class="panel" id="chart"></div>
  <div class="list" id="monthList"></div>
 </section>
 
@@ -140,17 +147,57 @@ if(S.v!==4){
  S.months=S.months||{};S.fuels=S.fuels||[];S.v=4;
 }
 const NOTES=['Dia 1 (9 corridas)','Dia 2 (R$ 83 Uber + R$ 125 99)','Dia 3 (turno curto)','Dia 4 (R$ 95,70 Uber + R$ 82,14 99)','Dia 5 (+ R$ 50 por fora)','Em dinheiro','R$ 82,06 dinheiro + R$ 67,73 app','R$ 8,97 dinheiro + R$ 40,15 app'];
-base.earnings.forEach((b,i)=>S.earnings.forEach(x=>{if(x.id===b.date)x.note=NOTES[i]}));
+if(!S.nt){base.earnings.forEach((b,i)=>S.earnings.forEach(x=>{if(x.id===b.date)x.note=NOTES[i]}));S.nt=1}
 function count(id,v){const el=$(id),from=el.v||0;el.v=v;if(from===v||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(v);return}
  let t0;requestAnimationFrame(function f(t){t0=t0||t;const k=Math.min(1,(t-t0)/600);el.textContent=fmt(from+(el.v-from)*k);if(k<1)requestAnimationFrame(f)})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('warn').hidden=false}render()}
-function go(n){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+n));$('back').hidden=n==='home';if(n==='home'){$('hGross').v=0;count('hGross',sum(S.earnings))}scrollTo(0,0)}
+let doc=null,queue=Promise.resolve();
+const status=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'red':'green'};
+function local(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function save(){S.at=Date.now();const ok=local();render();
+ const only=()=>status(ok?'Salvo só neste aparelho':'Não foi possível salvar. Faça um backup antes de fechar.',true);
+ if(!doc)return only();
+ status('Salvando…');const json=JSON.stringify(S);
+ queue=queue.then(()=>doc.set({json})).then(()=>status('Salvo na sua conta ✓')).catch(only)}
+async function connect(){const main=document.querySelector('main');main.inert=true;status('Carregando…');
+ try{await Promise.race([(async()=>{
+  const db=await window.claude?.use('db'),user=await window.claude?.use('user');if(!db||!user)return;
+  const d=db.doc('data/users/'+await user.id()+'/main'),snap=await d.get();
+  if(snap.exists){const R=JSON.parse(snap.data().json);if((R.at||0)>=(S.at||0)){S=R;local()}}
+  doc=d})(),new Promise((_,no)=>setTimeout(no,10000))])}catch(e){}
+ main.inert=false;render();loadMonth();
+ status(doc?'Salvamento na conta ativo ✓':'Salvando só neste aparelho',!doc)}
+function put(k,form,o){const i=form.dataset.i;if(i===undefined)S[k].push({id:Date.now(),...o});else S[k][i]={...S[k][i],...o};delete form.dataset.i;save()}
+function edit(k,i){const scr={earnings:'adicionar',fuels:'gasolina',expenses:'gastos'}[k];go(scr);
+ const f=document.querySelector('#s-'+scr+' form');f.dataset.i=i;for(const [n,v] of Object.entries(S[k][i]))if(f.elements[n])f.elements[n].value=v;
+ f.querySelector('.primary').textContent='Salvar alteração';f.scrollIntoView()}
+function ask(b,fn){if(b.dataset.ok)return fn();b.dataset.ok=1;const t=b.textContent;b.textContent='Confirmar?';setTimeout(()=>{delete b.dataset.ok;b.textContent=t},3000)}
+function backup(){$('bk').value=JSON.stringify(S);$('bk').select();navigator.clipboard?.writeText($('bk').value).then(()=>status('Backup copiado ✓'),()=>{})}
+function restore(b){let d;try{d=JSON.parse($('bk').value)}catch(e){}
+ if(!d||![d.earnings,d.fuels,d.expenses].every(Array.isArray))return status('Backup inválido',true);
+ ask(b,()=>{S={...d,months:d.months||{}};save();loadMonth()})}
+async function report(len){const per=($('mForm').elements.month.value||today()).slice(0,len),inP=i=>i.date.startsWith(per);
+ const num=v=>(+v||0).toFixed(2).replace('.',','),txt=v=>{v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const ms=[...new Set([...Object.keys(S.months),...S.earnings.map(i=>i.date.slice(0,7)),...S.fuels.map(i=>i.date.slice(0,7))])].filter(m=>m.startsWith(per)).sort();
+ let tg=0,tf=0,tm=0;const L=['RESUMO','Mês;Ganhos;Gasolina;Manutenção;Resultado'];
+ for(const m of ms){const d=S.months[m]||{},g=val(d.gain,auto('earnings',m)),f=val(d.fuel,auto('fuels',m)),t=val(d.maint,0);tg+=g;tf+=f;tm+=t;L.push([br(m),num(g),num(f),num(t),num(g-f-t)].join(';'))}
+ L.push(['Total',num(tg),num(tf),num(tm),num(tg-tf-tm)].join(';'),'','GANHOS','Data;Origem;Valor;Horas;Observação');
+ const by=(a,b)=>a.date.localeCompare(b.date);
+ S.earnings.filter(inP).sort(by).forEach(x=>L.push([br(x.date),txt(x.source),num(x.amount),num(x.hours),txt(x.note)].join(';')));
+ L.push('','ABASTECIMENTOS','Data;Combustível;Valor');
+ S.fuels.filter(inP).sort(by).forEach(x=>L.push([br(x.date),txt(x.type),num(x.amount)].join(';')));
+ L.push('','CONTAS (situação em '+br(today())+')','Descrição;Total;Pago;Falta');
+ S.expenses.forEach(x=>L.push([txt(x.title),num(x.amount),num(x.paid),num(x.amount-x.paid)].join(';')));
+ const filename='drivecontrol-'+per+'.csv',data='\ufeff'+L.join('\r\n');
+ try{const d=await window.claude?.use('downloads');
+  if(d)await d.save({filename,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}
+  $('rmsg').textContent='Relatório gerado: '+filename}catch(e){$('rmsg').textContent='O relatório não foi baixado. Tente de novo.'}}
+function go(n){document.querySelectorAll('form:not(#mForm)').forEach(f=>{if(f.dataset.i!==undefined){delete f.dataset.i;f.reset();dates();const b=f.querySelector('.primary');b.textContent=b.dataset.t}});document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+n));$('back').hidden=n==='home';if(n==='home'){$('hGross').v=0;count('hGross',sum(S.earnings))}scrollTo(0,0)}
 function theme(){S.theme=S.theme==='dark'?'light':'dark';save()}
-function read(e){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));e.target.reset();dates();return o}
+function read(e){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));e.target.reset();dates();const b=e.target.querySelector('.primary');if(b)b.textContent=b.dataset.t;return o}
 function dates(){document.querySelectorAll('input[type=date]:not([data-empty])').forEach(i=>i.value=i.value||today())}
-function addEarn(e){const o=read(e);S.earnings.push({...o,id:Date.now(),amount:+o.amount,hours:+o.hours});save();go('ganhos')}
-function addFuel(e){const o=read(e);S.fuels.push({...o,id:Date.now(),amount:+o.amount});save()}
-function addExp(e){const o=read(e);S.expenses.push({id:Date.now(),title:o.title,amount:+o.amount,n:+o.n||1,paid:Math.min(+o.amount,+o.paid||0),due:o.due});save()}
+function addEarn(e){const o=read(e);put('earnings',e.target,{...o,amount:+o.amount,hours:+o.hours});go('ganhos')}
+function addFuel(e){const o=read(e);put('fuels',e.target,{...o,amount:+o.amount})}
+function addExp(e){const o=read(e);put('expenses',e.target,{title:o.title,amount:+o.amount,n:+o.n||1,paid:Math.min(+o.amount,+o.paid||0),due:o.due})}
 function del(k,i){S[k].splice(i,1);save()}
 function pay(i){const x=S.expenses[i];x.paid=Math.min(x.amount,x.paid+x.amount/(x.n||1));if(x.amount-x.paid<.01)x.paid=x.amount;save()}
 function unpay(i){const x=S.expenses[i];x.paid=Math.max(0,x.paid-x.amount/(x.n||1));if(x.paid<.01)x.paid=0;save()}
@@ -162,7 +209,7 @@ function loadMonth(){const f=$('mForm').elements,m=f.month.value,d=S.months[m]||
 function saveMonth(e){e.preventDefault();const{month,...d}=Object.fromEntries(new FormData(e.target));S.months[month]=d;save();loadMonth()}
 function delMonth(m){delete S.months[m];save();loadMonth()}
 function list(id,key,fn){const a=S[key].map((x,i)=>[x,i]);if(key!=='expenses')a.sort((p,q)=>q[0].date.localeCompare(p[0].date));
- $(id).innerHTML=a.map(([x,i])=>`<div class="item">${fn(x,i)}<button class="red" onclick="del('${key}',${i})">Excluir</button></div>`).join('')||'<small>Nada lançado ainda.</small>'}
+ $(id).innerHTML=a.map(([x,i])=>`<div class="item">${fn(x,i)}<div class="row"><button onclick="edit('${key}',${i})">Editar</button><button class="red" onclick="ask(this,()=>del('${key}',${i}))">Excluir</button></div></div>`).join('')||'<small>Nada lançado ainda.</small>'}
 function sim(){const h=+$('sh').value,d=+$('sd').value,r=+$('sr').value,c=+$('sc').value,w=h*d*r,m=w*4.2857,n=m*(1-c/100);
  $('shl').textContent=h.toLocaleString('pt-BR')+' h';$('sdl').textContent=d+(d>1?' dias':' dia');$('srl').textContent=fmt(r)+'/h';$('scl').textContent=c+'%';
  $('sW').textContent=fmt(w);$('sM').textContent=fmt(m);$('sN').textContent=fmt(n);
@@ -175,14 +222,21 @@ function render(){
  const h=S.earnings.filter(i=>i.hours>0),fm=val(d.fuel,auto('fuels',m));
  set({tb:S.theme==='dark'?'🌙 Escuro':'☀️ Claro',hCount:S.earnings.length+' registros',hLeft:fmt(T-P),hFuel:fmt(fm),hRes:fmt(val(d.gain,auto('earnings',m))-fm-val(d.maint,0)),
   gT:fmt(G),gH:fmt(h.length?sum(h)/sum(h,'hours'):0)+'/h',gN:fmt(G*.9),gC:'('+S.earnings.length+')',fT:fmt(sum(S.fuels)),fM:fmt(auto('fuels',m)),fC:S.fuels.length,xT:fmt(T),xP:fmt(P),xL:fmt(T-P)});
+ const mg=val(d.gain,auto('earnings',m)),gl=S.goal||0,left=new Date(+m.slice(0,4),+m.slice(5),0).getDate()-+today().slice(8)+1;
+ $('goal').value=gl||'';$('gbar').style.width=(gl?Math.min(100,mg/gl*100):0)+'%';
+ $('gtxt').textContent=!gl?'Defina uma meta para acompanhar.':mg>=gl?'Meta batida!':`Faltam ${fmt(gl-mg)}, cerca de ${fmt((gl-mg)/left)} por dia até o fim do mês.`;
+ const lim=new Date(Date.now()+10*864e5).toISOString().slice(0,10),due=S.expenses.filter(x=>x.due&&x.due<=lim&&x.paid<x.amount);
+ $('alert').hidden=!due.length;$('alert').innerHTML=due.map(x=>`<p class="orange">⚠️ ${esc(x.title)}: ${x.due<today()?'venceu':'vence'} em ${br(x.due)}</p>`).join('');
  list('earnList','earnings',x=>`<div><b class="green">${fmt(x.amount)}</b> ${esc(x.source)}<br><small>${br(x.date)}, ${x.hours>0?x.hours.toLocaleString('pt-BR')+' h, '+fmt(x.amount/x.hours)+'/h':'horas não informadas'}<br>${esc(x.note)}</small></div>`);
  list('fuelList','fuels',x=>`<div><b class="orange">${fmt(x.amount)}</b> ${esc(x.type)}<br><small>${br(x.date)}</small></div>`);
  list('expList','expenses',(x,i)=>`<div><b>${esc(x.title)}</b> ${fmt(x.amount)}<br><small>Pago ${fmt(x.paid)}, falta ${fmt(x.amount-x.paid)}${x.n>1?`, ${x.n}x de ${fmt(x.amount/x.n)}`:''}${x.due?', vence '+br(x.due):''}</small></div><div class="row">${x.paid<x.amount?`<button onclick="pay(${i})">${x.n>1?'Pagar parcela':'Marcar pago'}</button>`:'<span class="green">Quitado</span>'}${x.paid>0?`<button onclick="unpay(${i})">Desfazer</button>`:''}</div><div class="bar"><u style="width:${x.paid/x.amount*100}%"></u></div>`);
  const ms=new Set([...Object.keys(S.months),...S.earnings.map(i=>i.date.slice(0,7)),...S.fuels.map(i=>i.date.slice(0,7))]);
+ const G6=[...ms].sort().slice(-6).map(k=>[k,val(S.months[k]?.gain,auto('earnings',k))]),top=Math.max(1,...G6.map(x=>x[1]));
+ $('chart').innerHTML='<h2>Ganhos por mês</h2>'+G6.map(([k,v])=>`<small>${br(k)}: ${fmt(v)}</small><div class="bar" style="margin:4px 0 8px"><u style="width:${v/top*100}%"></u></div>`).join('');
  $('monthList').innerHTML=[...ms].sort().reverse().map(m=>{const d=S.months[m]||{},g=val(d.gain,auto('earnings',m)),f=val(d.fuel,auto('fuels',m)),t=val(d.maint,0),r=g-f-t;
   return `<div class="item"><div><b>${br(m)}</b><br><small>Ganhos ${fmt(g)}<br>Gasolina ${fmt(f)}<br>Manutenção ${fmt(t)}</small></div><div>Resultado <b class="${r<0?'red':'green'}">${fmt(r)}</b></div>${S.months[m]?`<button onclick="delMonth('${m}')">Limpar ajuste</button>`:''}</div>`}).join('');
 }
-dates();$('mForm').elements.month.value=today().slice(0,7);save();loadMonth();sim();
+dates();$('mForm').elements.month.value=today().slice(0,7);document.querySelectorAll('.primary').forEach(b=>b.dataset.t=b.textContent);render();loadMonth();sim();connect();
 </script>
 </body>
 </html>
