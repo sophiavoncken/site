@@ -19,6 +19,19 @@ h1{font-size:1.8rem}h2{font-size:1.3rem;margin-bottom:12px}b{font-size:1.2rem}
 .screen>h2{margin-bottom:0}
 #st:empty,small[id^="t_"]:empty,#semSum:empty{display:none}
 .status-line:has(#st:empty){display:none}
+#syncBox{margin-bottom:12px;border-color:var(--orange);border-left:5px solid var(--orange);background:var(--card)}
+#syncBox[hidden]{display:none}
+#syncBox .sync-title{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:1.15rem;font-weight:800;color:var(--orange);margin-bottom:4px}
+#syncBox .sync-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+#syncBox .sync-col{background:var(--card2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;font-size:.82rem}
+#syncBox .sync-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#syncBox .sync-actions button{flex:1 1 140px}
+#syncBox .sync-actions .primary{grid-column:auto}
+.snap-list{display:grid;gap:8px;margin-top:8px}
+.snap-item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+.snap-item b{font-size:1.05rem}
+.snap-item small{display:block}
+.snap-item button{white-space:nowrap}
 .road{position:relative;height:44px;margin:10px 0 14px;border-radius:var(--r-sm);background:#2a313c;overflow:hidden}
 .road:before{content:"";position:absolute;left:0;right:-60px;top:21px;height:3px;background:repeating-linear-gradient(90deg,var(--road) 0 30px,transparent 30px 60px);animation:lane .9s linear infinite}
 .road span{position:absolute;top:7px;left:18%;font-size:1.6rem;transform:scaleX(-1);animation:bump .5s ease-in-out infinite alternate}
@@ -99,14 +112,16 @@ summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-heigh
 #toast[hidden]{display:none}
 @media(max-width:899px){
  main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ #back{display:none!important}
 }
 @media(min-width:900px){
  main{max-width:860px;padding:14px 16px}
  .road{height:34px;margin:6px 0 12px}.road:before{top:16px}.road span{top:3px;font-size:1.35rem}
  #s-home{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
  #s-home>*{grid-column:1/-1;order:1}
- #s-home>.meter,#s-home>.panel:not(#alert),#s-home>.banner{grid-column:auto;height:100%}
- #s-home>.meter,#s-home>.panel:not(#alert){order:0}
+ #s-home>.meter,#s-home>.panel:not(#alert):not(#histBox),#s-home>.banner{grid-column:auto;height:100%}
+ #s-home>.meter,#s-home>.panel:not(#alert):not(#histBox){order:0}
+ #s-home>#histBox{grid-column:1/-1;order:2;height:auto}
  .meter .big{font-size:2.9rem}
  .menu{gap:10px}.menu button{min-height:92px;font-size:1.05rem}.menu i{font-size:2rem}
  .banner{min-height:76px;font-size:1.05rem}
@@ -119,7 +134,8 @@ summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-heigh
  .stat{padding:8px;min-height:68px}.stat b{font-size:1rem}.meter .big{font-size:2.6rem}
 }
 @media(max-width:600px){
- .form,.form.cols3,.filter,.cmp-grid{grid-template-columns:minmax(0,1fr)}
+ .form,.form.cols3,.filter,.cmp-grid,#syncBox .sync-meta{grid-template-columns:minmax(0,1fr)}
+ .snap-item button{width:100%}
  .filter small{text-align:left;padding-bottom:0}
  .item>div:first-child{flex-basis:100%}
  .item .row{flex:1 1 100%}
@@ -133,6 +149,7 @@ summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-heigh
 <main>
 <header><h1>DriveControl</h1><div class="row"><button id="back" onclick="go('home')" hidden>← Voltar</button><button id="tb" aria-label="Alternar tema claro ou escuro" onclick="theme()"></button></div></header>
 <p class="status-line"><small id="st" role="status"></small></p>
+<div class="panel" id="syncBox" role="alert" hidden></div>
 <div class="road" aria-hidden="true"><span>🚗</span></div>
 
 <section class="screen active" id="s-home">
@@ -146,6 +163,10 @@ summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-heigh
  <nav class="menu"><button onclick="go('ganhos')"><i>💰</i>Ganhos</button><button onclick="go('gasolina')"><i>⛽</i>Gasolina</button><button onclick="go('adicionar')"><i>➕</i>Adicionar</button><button onclick="go('gastos')"><i>🧾</i>Gastos</button></nav>
  <button class="banner" onclick="go('resumo')">📅 Resumo mensal<small>Ganhos, gasolina e manutenção mês a mês</small></button>
  <button class="banner" onclick="go('sim')">🧮 Simulador de horas<small>Projete ganhos por semana, mês e ano</small></button>
+ <details class="panel" id="histBox"><summary id="histSum">🕒 Cópias automáticas</summary>
+  <small id="histInfo" style="display:block;margin-top:4px"></small>
+  <div class="snap-list" id="snapList"></div>
+ </details>
 </section>
 
 <section class="screen" id="s-ganhos">
@@ -248,7 +269,7 @@ summary{cursor:pointer;font-weight:700;display:flex;align-items:center;min-heigh
 </nav>
 <div id="toast" role="status" hidden>Lançamento excluído <button onclick="undo()">Desfazer</button></div>
 <script>
-const KEY='drivecontrol_v3';
+const KEY='drivecontrol_v3',SNAP_KEY='drivecontrol_snaps_v1',MAX_SNAPS=7;
 const $=id=>document.getElementById(id);
 const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const fmt3=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:3,maximumFractionDigits:3});
@@ -264,38 +285,212 @@ const base={theme:'dark',minH:40,minK:2,fuels:[],daily:[],months:{},expenses:[],
  E('2026-12-09','Uber',100,2.17,'9 corridas'),E('2026-12-11','Uber + 99',208,4.5,''),E('2026-12-13','Uber + 99',50,1.13,'Turno curto'),
  E('2026-12-21','Uber + 99',177.84,0,''),E('2026-12-23','Uber + 99 + Por fora',151.41,0,''),E('2026-12-25','99',42.97,0,'Dinheiro'),
  E('2026-12-26','99',149.79,0,''),E('2026-12-28','99',49.12,0,'')]};
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-S=S||base;
-if(S.v!==4){
- const keep=(S.expenses||[]).filter(e=>!/ipva|seguro/i.test(e.title));
- S.expenses=[{id:101,title:'IPVA',amount:2167.2,paid:0,n:1},{id:102,title:'Seguro',amount:2400,paid:200,n:12},
-  ...(keep.length||S.expenses.length?keep:[{id:103,title:'Reserva manutenção',amount:500,paid:0,n:1}])];
- S.months=S.months||{};S.fuels=S.fuels||[];S.daily=S.daily||[];S.v=4;
+function normalize(o){
+ o=o&&typeof o==='object'?o:{...base};
+ if(o.v!==4){
+  const keep=(o.expenses||[]).filter(e=>!/ipva|seguro/i.test(e.title));
+  o.expenses=[{id:101,title:'IPVA',amount:2167.2,paid:0,n:1},{id:102,title:'Seguro',amount:2400,paid:200,n:12},
+   ...(keep.length||(o.expenses||[]).length?keep:[{id:103,title:'Reserva manutenção',amount:500,paid:0,n:1}])];
+  o.v=4;
+ }
+ o.daily=Array.isArray(o.daily)?o.daily:[];
+ o.fuels=Array.isArray(o.fuels)?o.fuels:[];
+ o.expenses=Array.isArray(o.expenses)?o.expenses:[];
+ o.earnings=Array.isArray(o.earnings)?o.earnings:[];
+ o.months=o.months&&typeof o.months==='object'?o.months:{};
+ o.theme=o.theme==='light'?'light':'dark';
+ if(!o.cf){if(o.gc===14.2)delete o.gc;if(o.ec===9.9)delete o.ec;o.cf=1}
+ if(!o.nt){base.earnings.forEach((b,i)=>o.earnings.forEach(x=>{if(x.id===b.date)x.note=NOTES[i]}));o.nt=1}
+ return o;
 }
-S.daily=S.daily||[];S.fuels=S.fuels||[];S.months=S.months||{};S.expenses=S.expenses||[];S.earnings=S.earnings||[];
-if(!S.cf){if(S.gc===14.2)delete S.gc;if(S.ec===9.9)delete S.ec;S.cf=1}
 const NOTES=['Dia 1 (9 corridas)','Dia 2 (R$ 83 Uber + R$ 125 99)','Dia 3 (turno curto)','Dia 4 (R$ 95,70 Uber + R$ 82,14 99)','Dia 5 (+ R$ 50 por fora)','Em dinheiro','R$ 82,06 dinheiro + R$ 67,73 app','R$ 8,97 dinheiro + R$ 40,15 app'];
-if(!S.nt){base.earnings.forEach((b,i)=>S.earnings.forEach(x=>{if(x.id===b.date)x.note=NOTES[i]}));S.nt=1}
+let rawLocal=null;
+try{rawLocal=localStorage.getItem(KEY)}catch(e){}
+const hadLocal=!!rawLocal;
+let S;
+try{S=rawLocal?JSON.parse(rawLocal):null}catch(e){}
+S=normalize(S||JSON.parse(JSON.stringify(base)));
+let snaps=[];
+try{const rs=localStorage.getItem(SNAP_KEY);if(rs)snaps=JSON.parse(rs)||[]}catch(e){snaps=[]}
+if(!Array.isArray(snaps))snaps=[];
+const cleanState=o=>{const c={...o};delete c.at;delete c.dirty;delete c.baseAt;return c};
+const sameData=(a,b)=>JSON.stringify(cleanState(a))===JSON.stringify(cleanState(b));
+const summaryText=o=>`${(o.earnings||[]).length} ganhos (${fmt(sum(o.earnings||[]))}) · ${(o.fuels||[]).length} abast. · ${(o.daily||[]).length} gastos · ${(o.expenses||[]).length} contas`;
+let lastSnap=JSON.stringify(cleanState(S));
+function saveSnapsLocal(){try{localStorage.setItem(SNAP_KEY,JSON.stringify(snaps))}catch(e){}}
+function trimSnaps(){
+ const daily=snaps.filter(x=>x.kind!=='pre').sort((a,b)=>b.day.localeCompare(a.day)).slice(0,MAX_SNAPS);
+ const pre=snaps.filter(x=>x.kind==='pre').sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,2);
+ snaps=[...pre,...daily].sort((a,b)=>(b.at||0)-(a.at||0));
+}
+function addDailySnap(prevJson){
+ const day=today();
+ if(snaps.some(x=>x.kind!=='pre'&&x.day===day))return false;
+ let obj;try{obj=JSON.parse(prevJson)}catch(e){return false}
+ snaps.push({id:day,day,kind:'daily',at:Date.now(),reason:'Antes da 1ª alteração do dia',sum:summaryText(obj),json:prevJson});
+ trimSnaps();saveSnapsLocal();return true;
+}
+function addSafetySnap(prevJson,reason){
+ let obj;try{obj=JSON.parse(prevJson)}catch(e){return false}
+ snaps.push({id:'pre-'+Date.now(),day:today(),kind:'pre',at:Date.now(),reason,sum:summaryText(obj),json:prevJson});
+ trimSnaps();saveSnapsLocal();return true;
+}
+function mergeSnaps(remoteList){
+ if(!Array.isArray(remoteList)||!remoteList.length)return;
+ const map=new Map();
+ [...snaps,...remoteList].forEach(x=>{if(!x||!x.day||!x.json)return;const k=x.kind==='pre'?(x.id||'pre-'+x.at):'d-'+x.day;const old=map.get(k);if(!old||(x.at||0)>(old.at||0))map.set(k,x)});
+ snaps=[...map.values()];trimSnaps();saveSnapsLocal();
+}
+function mergeArr(a,b){
+ const map=new Map();
+ (b||[]).forEach(x=>{if(x&&x.id!==undefined)map.set(String(x.id),x)});
+ (a||[]).forEach(x=>{if(!x||x.id===undefined)return;const k=String(x.id),old=map.get(k);if(!old||(x.at||0)>=(old.at||0))map.set(k,x)});
+ return [...map.values()];
+}
+function mergeStates(loc,rem){
+ const newest=(loc.at||0)>=(rem.at||0)?loc:rem;
+ const older=newest===loc?rem:loc;
+ const out=normalize({...older,...newest});
+ out.earnings=mergeArr(loc.earnings,rem.earnings);
+ out.fuels=mergeArr(loc.fuels,rem.fuels);
+ out.daily=mergeArr(loc.daily,rem.daily);
+ out.expenses=mergeArr(loc.expenses,rem.expenses);
+ out.months={...(rem.months||{})};
+ for(const [m,d] of Object.entries(loc.months||{})){
+  const rd=out.months[m];
+  if(!rd||(d&&((d.at||0)>=(rd.at||0))))out.months[m]=d;
+ }
+ out.v=4;out.nt=1;out.cf=1;
+ return out;
+}
 function count(id,v){const el=$(id),from=el.v||0;el.v=v;if(from===v||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(v);return}
  let t0;requestAnimationFrame(function f(t){t0=t0||t;const k=Math.min(1,(t-t0)/600);el.textContent=fmt(from+(el.v-from)*k);if(k<1)requestAnimationFrame(f)})}
-let doc=null,queue=Promise.resolve();
+let doc=null,sdoc=null,queue=Promise.resolve(),syncState='loading',pendingRemote=null;
 const status=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'red':'green'};
 function local(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
-function save(){S.at=Date.now();const ok=local();render();
- const only=()=>status(ok?'Salvo só neste aparelho':'Não foi possível salvar neste aparelho (armazenamento cheio ou bloqueado).',true);
- if(!doc)return only();
- status('Salvando…');const json=JSON.stringify(S);
- queue=queue.then(()=>doc.set({json})).then(()=>status('Salvo na sua conta ✓')).catch(only)}
-async function connect(){const main=document.querySelector('main');main.inert=true;status('Carregando…');
- try{await Promise.race([(async()=>{
-  const db=await window.claude?.use('db'),user=await window.claude?.use('user');if(!db||!user)return;
-  const d=db.doc('data/users/'+await user.id()+'/main'),snap=await d.get();
-  if(snap.exists){const R=JSON.parse(snap.data().json);if((R.at||0)>=(S.at||0)){S=R;S.daily=S.daily||[];local()}}
-  doc=d})(),new Promise((_,no)=>setTimeout(no,4000))])}catch(e){}
- main.inert=false;render();loadMonth();
- status(doc?'Salvamento na conta ativo ✓':'Salvando só neste aparelho',!doc)}
-function put(k,form,o){const fl=$('f_'+k);if(fl)fl.value='';const i=form.dataset.i;if(i===undefined)S[k].push({id:uid(),...o});else S[k][i]={...S[k][i],...o};delete form.dataset.i;save()}
+function pushMain(json){queue=queue.then(()=>doc.set({json}));return queue}
+function pushSnaps(){if(!sdoc||syncState!=='ready')return Promise.resolve();const json=JSON.stringify(snaps);queue=queue.then(()=>sdoc.set({json})).catch(()=>{});return queue}
+function save(reRender=true){
+ const now=Date.now(),prev=lastSnap,curr=JSON.stringify(cleanState(S));
+ if(prev&&prev!==curr){const created=addDailySnap(prev);if(created&&syncState==='ready'&&sdoc)pushSnaps()}
+ S.at=now;S.dirty=true;
+ const ok=local();
+ lastSnap=curr;
+ if(reRender)render();
+ const only=()=>status(ok?(syncState==='offline'?'Sem conexão — salvo só neste aparelho':syncState==='conflict'?'Escolha uma versão acima — salvo só neste aparelho':syncState==='loading'?'Carregando conta — salvo só neste aparelho':'Salvo só neste navegador'):'Não foi possível salvar neste aparelho (armazenamento cheio ou bloqueado).',true);
+ if(syncState!=='ready'||!doc)return only();
+ if(reRender)status('Salvando na sua conta…');
+ const payload=JSON.stringify({...S,dirty:false,baseAt:now});
+ queue=queue.then(()=>doc.set({json:payload})).then(()=>{
+  if(S.at===now){S.dirty=false;S.baseAt=now;local()}
+  status('Salvo na sua conta ✓');
+ }).catch(()=>{syncState='offline';showOffline();status('Sem conexão com a conta — nada foi substituído',true)});
+}
+function showOffline(){
+ const box=$('syncBox');box.hidden=false;
+ box.innerHTML=`<div class="sync-title">⚠️ Sem conexão com a sua conta</div><small>Não foi possível ler o que já está salvo na conta. Suas alterações ficam só neste aparelho por enquanto — <b>nada foi substituído</b> na nuvem.</small><div class="sync-actions"><button onclick="connect()">🔄 Tentar reconectar</button></div>`;
+}
+function showConflict(R){
+ const box=$('syncBox');box.hidden=false;
+ box.innerHTML=`<div class="sync-title">⚠️ Dados diferentes no aparelho e na conta</div><small>Para não perder nada, o app não substituiu nenhum dado. Escolha o que fazer:</small><div class="sync-meta"><div class="sync-col"><b>Neste aparelho</b><br><small>${esc(summaryText(S))}</small></div><div class="sync-col"><b>Na sua conta</b><br><small>${esc(summaryText(R))}</small></div></div><div class="sync-actions"><button class="primary" onclick="resolveSync('merge')">Juntar os dois</button><button onclick="resolveSync('remote')">Usar da conta</button><button onclick="resolveSync('local')">Usar deste aparelho</button></div>`;
+}
+function resolveSync(choice){
+ if(!pendingRemote)return;
+ const R=pendingRemote;
+ if(choice==='merge'){
+  addSafetySnap(JSON.stringify(cleanState(S)),'Antes de juntar (aparelho)');
+  addSafetySnap(JSON.stringify(cleanState(R)),'Antes de juntar (conta)');
+  S=mergeStates(S,R);
+ }else if(choice==='remote'){
+  addSafetySnap(JSON.stringify(cleanState(S)),'Antes de usar da conta');
+  S=normalize(R);
+ }else{
+  addSafetySnap(JSON.stringify(cleanState(R)),'Versão anterior da conta');
+ }
+ pendingRemote=null;syncState='ready';$('syncBox').hidden=true;
+ const now=Date.now();S.at=now;S.baseAt=now;S.dirty=false;
+ local();lastSnap=JSON.stringify(cleanState(S));
+ render();loadMonth();
+ status('Sincronizando com sua conta…');
+ const payload=JSON.stringify(S);
+ pushMain(payload).then(()=>pushSnaps()).then(()=>status('Salvo na sua conta ✓')).catch(()=>{syncState='offline';showOffline();status('Falha ao enviar para a conta',true)});
+}
+function restoreSnap(i){
+ const sn=snaps[i];if(!sn)return;
+ let data;try{data=JSON.parse(sn.json)}catch(e){return status('Cópia inválida',true)}
+ addSafetySnap(JSON.stringify(cleanState(S)),'Antes de restaurar '+br(sn.day));
+ S=normalize(data);
+ gone=null;$('toast').hidden=true;
+ save(true);loadMonth();
+ status('Cópia de '+br(sn.day)+' restaurada ✓');
+}
+function renderSnaps(){
+ const list=snaps.slice(0,9);
+ $('histSum').textContent=`🕒 Cópias automáticas (${list.length})`;
+ $('histInfo').textContent=(syncState==='ready'?'Guardadas automaticamente na sua conta':'Guardadas automaticamente neste navegador')+' antes da primeira alteração de cada dia (últimos '+MAX_SNAPS+' dias de uso).';
+ $('snapList').innerHTML=list.map((x,i)=>{
+  const dt=x.at?new Date(x.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  return `<div class="snap-item"><div><b>${br(x.day)}${dt?' · '+dt:''}</b><small>${esc(x.reason||'')}</small><small>${esc(x.sum||'')}</small></div><button onclick="ask(this,()=>restoreSnap(${i}))">Restaurar</button></div>`;
+ }).join('')||'<small>Nenhuma cópia ainda. A primeira será criada antes da próxima alteração.</small>';
+}
+async function connect(){
+ syncState='loading';$('syncBox').hidden=true;
+ status('Verificando sua conta…');
+ try{
+  const res=await Promise.race([(async()=>{
+   const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+   if(!db||!user)return{mode:'local'};
+   const id=await user.id();
+   const mainDoc=db.doc('data/users/'+id+'/main');
+   const snapDoc=db.doc('data/users/'+id+'/snapshots');
+   const snap=await mainDoc.get();
+   let remoteSnaps=[];
+   try{const rs=await snapDoc.get();if(rs.exists)remoteSnaps=JSON.parse(rs.data().json)||[]}catch(e){}
+   return{mode:'cloud',mainDoc,snapDoc,snap,remoteSnaps};
+  })(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);
+  if(res.mode==='local'){
+   syncState='local-only';
+   status('Salvo só neste navegador',true);
+   render();return;
+  }
+  doc=res.mainDoc;sdoc=res.snapDoc;
+  mergeSnaps(res.remoteSnaps);
+  if(!res.snap.exists){
+   syncState='ready';
+   const now=Date.now();S.at=now;S.baseAt=now;S.dirty=false;
+   local();lastSnap=JSON.stringify(cleanState(S));
+   await pushMain(JSON.stringify(S));await pushSnaps();
+   status('Salvo na sua conta ✓');
+   render();loadMonth();return;
+  }
+  const R=normalize(JSON.parse(res.snap.data().json));
+  if(!hadLocal||sameData(S,R)||(!S.dirty&&(R.at||0)>=(S.at||0))){
+   const rat=R.at||Date.now();
+   S={...R,at:rat,dirty:false,baseAt:rat};
+   local();lastSnap=JSON.stringify(cleanState(S));
+   syncState='ready';
+   status('Salvo na sua conta ✓');
+  }else if(S.dirty&&(R.at||0)===(S.baseAt||0)){
+   addDailySnap(JSON.stringify(cleanState(R)));
+   const now=Date.now();S.at=now;S.baseAt=now;S.dirty=false;
+   local();lastSnap=JSON.stringify(cleanState(S));
+   syncState='ready';
+   await pushMain(JSON.stringify(S));await pushSnaps();
+   status('Alterações offline enviadas para a conta ✓');
+  }else{
+   pendingRemote=R;
+   syncState='conflict';
+   showConflict(R);
+   status('Conflito encontrado — escolha antes de substituir',true);
+  }
+ }catch(e){
+  syncState='offline';
+  showOffline();
+  status('Sem conexão com a conta — nada foi substituído',true);
+ }
+ render();loadMonth();
+}
+function put(k,form,o){const fl=$('f_'+k);if(fl)fl.value='';const i=form.dataset.i;const stamp={...o,at:Date.now()};if(i===undefined)S[k].push({id:uid(),...stamp});else S[k][i]={...S[k][i],...stamp};delete form.dataset.i;save()}
 function edit(k,i){const scr={earnings:'adicionar',fuels:'gasolina',expenses:'gastos',daily:'gastos'}[k];go(scr);
  const f=k==='daily'?$('fDaily'):document.querySelector('#s-'+scr+(k==='expenses'?' form:not(#fDaily)':' form'));
  f.reset();dates();f.dataset.i=i;
@@ -334,8 +529,8 @@ function addExp(e){const o=read(e);put('expenses',e.target,{title:o.title,amount
 let gone=null,timer;
 function del(k,i){resetForms();gone={k,i,x:S[k].splice(i,1)[0]};save();$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('toast').hidden=true;gone=null},7000)}
 function undo(){if(!gone)return;resetForms();S[gone.k].splice(gone.i,0,gone.x);gone=null;clearTimeout(timer);$('toast').hidden=true;save()}
-function pay(i){const x=S.expenses[i];x.paid=Math.min(x.amount,x.paid+x.amount/(x.n||1));if(x.amount-x.paid<.01)x.paid=x.amount;save()}
-function unpay(i){const x=S.expenses[i];x.paid=Math.max(0,x.paid-x.amount/(x.n||1));if(x.paid<.01)x.paid=0;save()}
+function pay(i){const x=S.expenses[i];x.paid=Math.min(x.amount,x.paid+x.amount/(x.n||1));if(x.amount-x.paid<.01)x.paid=x.amount;x.at=Date.now();save()}
+function unpay(i){const x=S.expenses[i];x.paid=Math.max(0,x.paid-x.amount/(x.n||1));if(x.paid<.01)x.paid=0;x.at=Date.now();save()}
 const auto=(k,m)=>sum((S[k]||[]).filter(i=>i.date.startsWith(m)));
 const val=(v,a)=>v===''||v==null?a:+v;
 function updMin(k,v){S[k]=v===''?0:+v;renderEarnings()}
@@ -353,7 +548,7 @@ function loadMonth(){const f=$('mForm').elements,m=f.month.value,d=S.months[m]||
  for(const k of ['gain','fuel','maint'])f[k].value=d[k]??'';
  f.gain.placeholder='Automático: '+fmt(auto('earnings',m));f.fuel.placeholder='Automático: '+fmt(auto('fuels',m))}
 function saveMonth(e){e.preventDefault();const{month,...d}=Object.fromEntries(new FormData(e.target));
- if(Object.values(d).every(v=>v===''))delete S.months[month];else S.months[month]=d;
+ if(Object.values(d).every(v=>v===''))delete S.months[month];else S.months[month]={...d,at:Date.now()};
  save();loadMonth()}
 function delMonth(m){delete S.months[m];save();loadMonth()}
 function list(id,key,fn){const a=S[key].map((x,i)=>[x,i]);if(key!=='expenses'){a.sort((p,q)=>q[0].date.localeCompare(p[0].date));
@@ -378,11 +573,7 @@ function updFuel(k,v){
  S[k]=parseNum(v);
  compare();
  clearTimeout(fuelT);
- fuelT=setTimeout(()=>{S.at=Date.now();const ok=local();
-  const only=()=>status(ok?'Salvo só neste aparelho':'Não foi possível salvar neste aparelho (armazenamento cheio ou bloqueado).',true);
-  if(!doc)return only();
-  const json=JSON.stringify(S);
-  queue=queue.then(()=>doc.set({json})).then(()=>status('Salvo na sua conta ✓')).catch(only)},400);
+ fuelT=setTimeout(()=>save(false),400);
 }
 function compare(){
  const gc=S.gc||13,ec=S.ec||9,gr=S.gr||15.1,er=S.er||10.7;
@@ -428,6 +619,7 @@ function render(){
  $('chart').innerHTML='<h2>Ganhos por mês</h2>'+G6.map(([k,v])=>`<small>${br(k)}: ${fmt(v)}</small><div class="bar" style="margin:4px 0 8px"><u style="width:${v/top*100}%"></u></div>`).join('');
  $('monthList').innerHTML=[...ms].sort().reverse().map(m=>{const d=S.months[m]||{},g=val(d.gain,auto('earnings',m)),f=val(d.fuel,auto('fuels',m)),t=val(d.maint,0),o=auto('daily',m),r=g-f-t-o;
   return `<div class="item"><div><b>${br(m)}</b><br><small>Ganhos ${fmt(g)}<br>Gasolina ${fmt(f)}<br>Manutenção ${fmt(t)}<br>Gastos do dia ${fmt(o)}</small></div><div class="month-end"><div>Resultado <b class="${r<0?'red':'green'}">${fmt(r)}</b></div>${S.months[m]?`<button onclick="delMonth('${esc(m)}')">Limpar ajuste</button>`:''}</div></div>`}).join('');
+ renderSnaps();
 }
 dates();$('mForm').elements.month.value=today().slice(0,7);document.querySelectorAll('.primary').forEach(b=>b.dataset.t=b.textContent);render();loadMonth();sim();connect();
 </script>
